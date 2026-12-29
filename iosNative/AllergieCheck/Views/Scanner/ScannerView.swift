@@ -325,6 +325,13 @@ struct ScannerView: View {
                     .font(.title2)
                     .fontWeight(.bold)
 
+                // A failed label photo keeps the product on screen, so show the reason here
+                if let error {
+                    Label(error, systemImage: "exclamationmark.triangle")
+                        .font(.subheadline)
+                        .foregroundStyle(.red)
+                }
+
                 // Detection banner
                 detectionBannerView
 
@@ -647,12 +654,8 @@ struct ScannerView: View {
             product = ocrProduct
             scanHistory.addScan(barcode: "ocr-\(Date().timeIntervalSince1970)", product: ocrProduct, source: .ocr)
 
-        } catch is OCRService.OCRError {
-            let ocrError = error as? OCRService.OCRError
-            switch ocrError {
-            case .noTextFound: self.error = t.ocrErrorEmpty
-            default: self.error = t.ocrErrorFailed
-            }
+        } catch OCRService.OCRError.noTextFound {
+            self.error = t.ocrErrorEmpty
         } catch {
             self.error = t.ocrErrorFailed
         }
@@ -704,6 +707,7 @@ struct ScannerView: View {
     private func processSupplementOCR(_ image: UIImage) async {
         guard let original = supplementingProduct else { return }
         isLoading = true
+        error = nil
         ocrCapturedImage = image
 
         do {
@@ -740,6 +744,8 @@ struct ScannerView: View {
                 scanHistory.addScan(barcode: barcode, product: merged, source: .barcode)
             }
 
+        } catch OCRService.OCRError.noTextFound {
+            self.error = t.ocrErrorEmpty
         } catch {
             self.error = t.ocrErrorFailed
         }
@@ -980,9 +986,7 @@ class PhotoCaptureViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            self?.captureSession.startRunning()
-        }
+        CaptureSessionStarter(session: captureSession).startInBackground()
     }
 
     override func viewWillDisappear(_ animated: Bool) {

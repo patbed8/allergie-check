@@ -17,6 +17,18 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: BarcodeScannerViewController, context: Context) {}
 }
 
+/// Starts a capture session off the main thread, since startRunning() blocks.
+/// @unchecked: the session is only handed over to call startRunning().
+struct CaptureSessionStarter: @unchecked Sendable {
+    let session: AVCaptureSession
+
+    func startInBackground() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            session.startRunning()
+        }
+    }
+}
+
 class BarcodeScannerViewController: UIViewController {
     var onBarcodeScanned: ((String) -> Void)?
     var onCancel: (() -> Void)?
@@ -36,9 +48,7 @@ class BarcodeScannerViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            self?.captureSession.startRunning()
-        }
+        CaptureSessionStarter(session: captureSession).startInBackground()
     }
 
     override func viewWillDisappear(_ animated: Bool) {

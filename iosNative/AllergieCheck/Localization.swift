@@ -97,7 +97,6 @@ struct Labels {
     // MARK: - Date formatting
 
     func formatDate(_ date: Date) -> String {
-        let now = Date()
         let calendar = Calendar.current
         if calendar.isDateInToday(date) { return today }
         if calendar.isDateInYesterday(date) { return yesterday }
