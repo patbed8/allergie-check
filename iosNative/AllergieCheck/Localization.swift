@@ -77,8 +77,20 @@ struct Labels {
     var intolerances: String { lang == .fr ? "Intolérances" : "Intolerances" }
     var synonymsTitle: String { lang == .fr ? "Noms dérivés" : "Derived names" }
     var synonymsSubtitle: String { "FR · EN" }
-    var synonymsUnavailable: String { lang == .fr ? "Synonymes non disponibles — seul le terme exact sera détecté." : "Synonyms unavailable — only the exact term will be detected." }
-    var synonymsGenerating: String { lang == .fr ? "Génération des synonymes…" : "Generating synonyms…" }
+    var namesFixedNote: String { lang == .fr ? "Allergène prioritaire de Santé Canada : ces noms sont toujours surveillés. Vous pouvez en ajouter." : "Health Canada priority allergen: these names are always checked. You can add more." }
+    var namesBaseNote: String { lang == .fr ? "Touchez un nom pour le retirer. Un nom retiré n'est plus détecté." : "Tap a name to remove it. A removed name is no longer detected." }
+    var namesUnknownNote: String { lang == .fr ? "Ce mot n'est pas dans la base. Seuls ce mot et les noms que vous ajoutez seront détectés." : "This word is not in the database. Only this word and the names you add will be detected." }
+    var namesUnknownShort: String { lang == .fr ? "Absent de la base : seul ce mot est détecté" : "Not in the database: only this word is detected" }
+    var namesMine: String { lang == .fr ? "Ajoutés par vous" : "Added by you" }
+    var namesRemoved: String { lang == .fr ? "Retirés (touchez pour rétablir)" : "Removed (tap to restore)" }
+    var namesAddPlaceholder: String { lang == .fr ? "Ajouter un nom" : "Add a name" }
+    var namesSuggest: String { lang == .fr ? "Demander des suggestions à l'IA" : "Ask AI for suggestions" }
+    var namesSuggesting: String { lang == .fr ? "Recherche de suggestions…" : "Looking for suggestions…" }
+    var namesSuggestions: String { lang == .fr ? "Suggestions de l'IA" : "AI suggestions" }
+    var namesSuggestionsNote: String { lang == .fr ? "L'IA peut se tromper. Touchez seulement les noms dont vous êtes certain; les autres ne seront pas utilisés." : "AI can be wrong. Tap only the names you are sure of; the others will not be used." }
+    var namesNoSuggestions: String { lang == .fr ? "Aucune suggestion pour ce mot." : "No suggestions for this word." }
+    var namesIncomplete: String { lang == .fr ? "Cette liste peut être incomplète. Lisez toujours l'étiquette." : "This list may be incomplete. Always read the label." }
+    var namesSource: String { lang == .fr ? "Noms adaptés d'Open Food Facts (licence ODbL)" : "Names adapted from Open Food Facts (ODbL licence)" }
     var noFamily: String { lang == .fr ? "Aucun membre de la famille." : "No family members." }
     var back: String { lang == .fr ? "Retour" : "Back" }
     var deleteConfirmTitle: String { lang == .fr ? "Supprimer" : "Delete" }

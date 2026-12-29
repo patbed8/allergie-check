@@ -10,8 +10,10 @@
 		073E3A0B5F94EAE8B71AFBF8 /* AllergenCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608438A7BF0A9CEB53EE4B2C /* AllergenCatalogTests.swift */; };
 		12A7318D2EABDAE65822FFE7 /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C27EE03EFCFC2C60C57B81DB /* ScannerView.swift */; };
 		1DEED9CAC4710B8B4B16AA4A /* AllergenCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */; };
+		20B2C00520FA179538815FB7 /* FoodNamesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 644F24B5C3EBCA0DE402025C /* FoodNamesTests.swift */; };
 		3F9E1656269CDDC2ABE9D67D /* BarcodeScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F21425E7F1A8E46329D7EC75 /* BarcodeScannerView.swift */; };
 		4C5917D4E273F6FF763134FC /* OpenFoodFactsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2DEF4A2ED57691A106BD62 /* OpenFoodFactsService.swift */; };
+		56F23C90461E7F52EAE34FA0 /* FoodNames.json in Resources */ = {isa = PBXBuildFile; fileRef = 12117380AA596062753FE978 /* FoodNames.json */; };
 		5FC7BA95279619EC4C71CE2B /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A7F8AAEF6C5173E8A0F072F /* Localization.swift */; };
 		70556AFCFE74A72F8944C258 /* OnDeviceAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 758F40F0CA0EE97D9ACA8521 /* OnDeviceAIService.swift */; };
 		758F9553AA15189C0F17AA7E /* AllergieCheckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09096CD9632A5A09B42A4F5E /* AllergieCheckApp.swift */; };
@@ -19,6 +21,7 @@
 		92B80D481C06357CB7A60786 /* AllergenDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B96F685B87885C10469D289 /* AllergenDetectionTests.swift */; };
 		97F3E317E4D80ECDED400E99 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4067E209D9CD2C1EA1EE1D2B /* Assets.xcassets */; };
 		9F351117A36984386706602E /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 583F00D78A59538DCC3D73F3 /* OCRService.swift */; };
+		A80FA62D9781D7B3F5C5C724 /* FoodNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCD2131272AD6946B857E3AD /* FoodNames.swift */; };
 		AC5EC7CDF42BF3A09A8CFD6B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F92AB1936394884A06DD2A3B /* PrivacyInfo.xcprivacy */; };
 		AE42D006EC0B2209091759F7 /* ProfilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB63B1A68D9D65D8839477E /* ProfilesView.swift */; };
 		C88FE1672417DE2CDAF78B11 /* AllergenDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A92E0B446DE4AC8B8135A9 /* AllergenDetection.swift */; };
@@ -41,6 +44,7 @@
 		088B5DB87801017B31109136 /* AllergieCheck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AllergieCheck.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		09096CD9632A5A09B42A4F5E /* AllergieCheckApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllergieCheckApp.swift; sourceTree = "<group>"; };
 		0A2DEF4A2ED57691A106BD62 /* OpenFoodFactsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenFoodFactsService.swift; sourceTree = "<group>"; };
+		12117380AA596062753FE978 /* FoodNames.json */ = {isa = PBXFileReference; includeInIndex = 1; path = FoodNames.json; sourceTree = "<group>"; };
 		29E651B60CA4603CD5C8D037 /* ScanHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanHistoryStore.swift; sourceTree = "<group>"; };
 		34128F3EF7647E8E68086CBC /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		37B8BCBE6E20A6AE5588E088 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -48,6 +52,7 @@
 		50A92E0B446DE4AC8B8135A9 /* AllergenDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllergenDetection.swift; sourceTree = "<group>"; };
 		583F00D78A59538DCC3D73F3 /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
 		608438A7BF0A9CEB53EE4B2C /* AllergenCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllergenCatalogTests.swift; sourceTree = "<group>"; };
+		644F24B5C3EBCA0DE402025C /* FoodNamesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoodNamesTests.swift; sourceTree = "<group>"; };
 		6A7F8AAEF6C5173E8A0F072F /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		6BB63B1A68D9D65D8839477E /* ProfilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilesView.swift; sourceTree = "<group>"; };
 		7572A9B3991D93974F314E93 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
@@ -55,6 +60,7 @@
 		8469B2AFC9B544B3E844F387 /* AllergieCheckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AllergieCheckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8B96F685B87885C10469D289 /* AllergenDetectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllergenDetectionTests.swift; sourceTree = "<group>"; };
 		B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllergenCatalog.swift; sourceTree = "<group>"; };
+		BCD2131272AD6946B857E3AD /* FoodNames.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoodNames.swift; sourceTree = "<group>"; };
 		C27EE03EFCFC2C60C57B81DB /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
 		CD04674B2FD9FFB5000782A1 /* SynonymService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SynonymService.swift; sourceTree = "<group>"; };
 		CDE03ECB2F8552BA00734AA9 /* AllergieCheck.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AllergieCheck.entitlements; sourceTree = "<group>"; };
@@ -102,8 +108,18 @@
 				C4A39E8FE02955C88B71F6A2 /* Stores */,
 				91854BE1657E227DDC89EC4B /* Views */,
 				F92AB1936394884A06DD2A3B /* PrivacyInfo.xcprivacy */,
+				7DC766FFB6D3C874FF5561DE /* Resources */,
 			);
 			path = AllergieCheck;
+			sourceTree = "<group>";
+		};
+		7DC766FFB6D3C874FF5561DE /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				12117380AA596062753FE978 /* FoodNames.json */,
+			);
+			name = Resources;
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		91854BE1657E227DDC89EC4B /* Views */ = {
@@ -124,6 +140,7 @@
 				0A2DEF4A2ED57691A106BD62 /* OpenFoodFactsService.swift */,
 				CD04674B2FD9FFB5000782A1 /* SynonymService.swift */,
 				B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */,
+				BCD2131272AD6946B857E3AD /* FoodNames.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -160,6 +177,7 @@
 			children = (
 				608438A7BF0A9CEB53EE4B2C /* AllergenCatalogTests.swift */,
 				8B96F685B87885C10469D289 /* AllergenDetectionTests.swift */,
+				644F24B5C3EBCA0DE402025C /* FoodNamesTests.swift */,
 			);
 			name = AllergieCheckTests;
 			path = AllergieCheckTests;
@@ -254,6 +272,7 @@
 			files = (
 				97F3E317E4D80ECDED400E99 /* Assets.xcassets in Resources */,
 				AC5EC7CDF42BF3A09A8CFD6B /* PrivacyInfo.xcprivacy in Resources */,
+				56F23C90461E7F52EAE34FA0 /* FoodNames.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,6 +297,7 @@
 				12A7318D2EABDAE65822FFE7 /* ScannerView.swift in Sources */,
 				CD04674C2FD9FFB5000782A1 /* SynonymService.swift in Sources */,
 				1DEED9CAC4710B8B4B16AA4A /* AllergenCatalog.swift in Sources */,
+				A80FA62D9781D7B3F5C5C724 /* FoodNames.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -287,6 +307,7 @@
 			files = (
 				073E3A0B5F94EAE8B71AFBF8 /* AllergenCatalogTests.swift in Sources */,
 				92B80D481C06357CB7A60786 /* AllergenDetectionTests.swift in Sources */,
+				20B2C00520FA179538815FB7 /* FoodNamesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

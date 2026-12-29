@@ -1,4 +1,4 @@
-// SynonymService.swift — Synonym generation: PCC (iOS 27+) → on-device (iOS 26+) → none
+// SynonymService.swift — Name suggestions for unknown words: PCC (iOS 27+) → on-device (iOS 26+) → none
 
 import Foundation
 
@@ -29,12 +29,13 @@ enum SynonymService {
         return false
     }
 
-    /// Generates FR+EN synonyms for a food allergen/intolerance term.
+    /// Suggests FR+EN names for a word that is not in the verified base.
+    /// The model can be wrong: nothing is searched until the user approves a name.
     ///
     /// Fallback hierarchy:
     ///   1. PrivateCloudComputeLanguageModel (iOS 27+) — guided generation + light reasoning
     ///   2. SystemLanguageModel on-device (iOS 26+) — text response + JSON parsing
-    ///   3. Returns [] — detection falls back to exact-term matching only
+    ///   3. Returns [] — the user can still add names by hand
     ///
     /// Network failures, quota limits, and parsing errors are all caught silently.
     static func generateSynonyms(for term: String) async -> [String] {
@@ -75,11 +76,11 @@ enum SynonymService {
 
     // On-device: text response — model must output JSON so we can parse it
     private static let onDeviceInstructionsText = """
-        You are a food allergen expert. Given a food allergen or intolerance term, \
-        list ALL known synonyms, scientific names, derivatives, and related ingredients \
-        that could appear on a food label, in BOTH French and English. \
-        Include: common names, scientific names, derived ingredients (e.g. casein from milk), \
-        sub-types (e.g. specific nuts for 'tree nuts'), and any alternate spellings. \
+        You are a food labelling expert. Given one food or substance, list the other names \
+        of that SAME food or substance on a food label, in French and in English: \
+        translation, scientific name, ingredients made from it. \
+        Never list a different food, even if its name looks similar. \
+        List at most 8 names. If you are not sure, reply []. \
         Do NOT include the original term itself. \
         Reply ONLY with a valid JSON array of strings. No explanation, no markdown.
         """

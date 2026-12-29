@@ -208,8 +208,7 @@ struct ProfileDetailView: View {
                     } label: {
                         HStack(spacing: 10) {
                             Text("⛔️")
-                            Text(allergen)
-                                .foregroundStyle(Color(.label))
+                            entryLabel(allergen)
                         }
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -255,8 +254,7 @@ struct ProfileDetailView: View {
                     } label: {
                         HStack(spacing: 10) {
                             Text("⚠️")
-                            Text(allergen)
-                                .foregroundStyle(Color(.label))
+                            entryLabel(allergen)
                         }
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -290,7 +288,20 @@ struct ProfileDetailView: View {
         }
         .sheet(item: $selectedAllergen) { allergen in
             SynonymsSheet(allergen: allergen, profile: liveProfile, profileStore: profileStore, lang: lang)
-                .presentationDetents([.medium])
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    /// Tells when only the word itself is detected.
+    private func entryLabel(_ entry: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(entry)
+                .foregroundStyle(Color(.label))
+            if liveProfile.source(for: entry) == .none && liveProfile.customTerms(for: entry).isEmpty {
+                Text(t.namesUnknownShort)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -452,7 +463,9 @@ struct SynonymsSheet: View {
     let profileStore: ProfileStore
     let lang: AppLanguage
     @Environment(\.dismiss) private var dismiss
-    @State private var isGenerating = false
+    @State private var newName = ""
+    @State private var isSuggesting = false
+    @State private var suggestions: [String]? = nil
 
     private var t: Labels { Labels(lang: lang) }
 
@@ -460,53 +473,49 @@ struct SynonymsSheet: View {
         profileStore.profiles.first(where: { $0.id == profile.id }) ?? profile
     }
 
-    private var synonyms: [String] {
-        liveProfile.relatedTerms(for: allergen)
+    private var source: Profile.TermSource { liveProfile.source(for: allergen) }
+
+    private var note: String {
+        switch source {
+        case .catalog: t.namesFixedNote
+        case .foodNames: t.namesBaseNote
+        case .none: t.namesUnknownNote
+        }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(allergen)
-                        .font(.title2)
-                        .fontWeight(.bold)
-                        .textCase(.none)
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(allergen)
+                            .font(.title2)
+                            .fontWeight(.bold)
+                        Text("\(t.synonymsTitle) · \(t.synonymsSubtitle)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
 
-                    Text("\(t.synonymsTitle) · \(t.synonymsSubtitle)")
-                        .font(.caption)
+                    Text(note)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
 
-                    if synonyms.isEmpty {
-                        if isGenerating {
-                            HStack(spacing: 8) {
-                                ProgressView()
-                                    .controlSize(.small)
-                                Text(t.synonymsGenerating)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .padding(.top, 8)
-                        } else {
-                            Text(t.synonymsUnavailable)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 8)
-                        }
-                    } else {
-                        FlowLayout(spacing: 8) {
-                            ForEach(synonyms, id: \.self) { synonym in
-                                Text(synonym)
-                                    .font(.subheadline)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 5)
-                                    .background(Color(.secondarySystemGroupedBackground))
-                                    .clipShape(Capsule())
-                                    .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
-                            }
+                    verifiedNames
+                    customNames
+                    addField
+                    if source == .none && SynonymService.isAvailable { aiSuggestions }
+                    removedNames
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(t.namesIncomplete)
+                        if source == .foodNames {
+                            Link(t.namesSource, destination: URL(string: "https://world.openfoodfacts.org")!)
                         }
                     }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
             }
             .toolbar {
@@ -517,15 +526,155 @@ struct SynonymsSheet: View {
                     }
                 }
             }
-            .task {
-                if synonyms.isEmpty {
-                    guard SynonymService.isAvailable else { return }
-                    isGenerating = true
-                    await profileStore.generateSynonyms(for: allergen, profileId: profile.id)
-                    isGenerating = false
+        }
+    }
+
+    // MARK: - Sections
+
+    @ViewBuilder
+    private var verifiedNames: some View {
+        let names = liveProfile.verifiedTerms(for: allergen)
+        if !names.isEmpty {
+            FlowLayout(spacing: 8) {
+                ForEach(names, id: \.self) { name in
+                    if liveProfile.canRemove(name, from: allergen) {
+                        chip(name, icon: "xmark") {
+                            profileStore.removeTerm(name, from: allergen, profileId: profile.id)
+                        }
+                    } else {
+                        chipLabel(name, icon: nil)
+                    }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var customNames: some View {
+        let names = liveProfile.customTerms(for: allergen)
+        if !names.isEmpty {
+            section(t.namesMine) {
+                ForEach(names, id: \.self) { name in
+                    chip(name, icon: "xmark") {
+                        profileStore.removeTerm(name, from: allergen, profileId: profile.id)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var removedNames: some View {
+        let names = source == .foodNames ? liveProfile.removedTerms(for: allergen) : []
+        if !names.isEmpty {
+            section(t.namesRemoved) {
+                ForEach(names, id: \.self) { name in
+                    chip(name, icon: "arrow.uturn.backward") {
+                        profileStore.restoreTerm(name, to: allergen, profileId: profile.id)
+                    }
+                    .opacity(0.6)
+                }
+            }
+        }
+    }
+
+    private var addField: some View {
+        HStack(spacing: 8) {
+            TextField(t.namesAddPlaceholder, text: $newName)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { addName() }
+            Button { addName() } label: {
+                Image(systemName: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
+            .accessibilityLabel(t.namesAddPlaceholder)
+        }
+    }
+
+    @ViewBuilder
+    private var aiSuggestions: some View {
+        if isSuggesting {
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text(t.namesSuggesting)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        } else if let suggestions {
+            let pending = suggestions.filter { !liveProfile.searchTerms(for: allergen).contains($0) }
+            if suggestions.isEmpty {
+                Text(t.namesNoSuggestions)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else if !pending.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    section(t.namesSuggestions) {
+                        ForEach(pending, id: \.self) { name in
+                            chip(name, icon: "plus") {
+                                profileStore.addTerm(name, to: allergen, profileId: profile.id)
+                            }
+                        }
+                    }
+                    Text(t.namesSuggestionsNote)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            Button {
+                Task {
+                    isSuggesting = true
+                    var seen: Set<String> = []
+                    suggestions = await SynonymService.generateSynonyms(for: allergen)
+                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { AllergenCatalog.normalize($0).count > 1 && seen.insert(AllergenCatalog.normalize($0)).inserted }
+                    isSuggesting = false
+                }
+            } label: {
+                Label(t.namesSuggest, systemImage: "sparkles")
+                    .font(.subheadline)
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func addName() {
+        profileStore.addTerm(newName, to: allergen, profileId: profile.id)
+        newName = ""
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.subheadline)
+                .fontWeight(.semibold)
+            FlowLayout(spacing: 8) { content() }
+        }
+    }
+
+    private func chip(_ name: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { chipLabel(name, icon: icon) }
+            .buttonStyle(.plain)
+    }
+
+    private func chipLabel(_ name: String, icon: String?) -> some View {
+        HStack(spacing: 6) {
+            Text(name)
+                .font(.subheadline)
+            if let icon {
+                Image(systemName: icon)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
     }
 }
 

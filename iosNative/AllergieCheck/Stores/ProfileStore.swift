@@ -15,7 +15,6 @@ class ProfileStore {
     init() {
         loadProfiles()
         startObservingICloud()
-        Task { await generateMissingSynonyms() }
     }
 
     deinit {
@@ -123,13 +122,12 @@ class ProfileStore {
         guard !profiles[index].allergies.contains(where: { $0.lowercased() == trimmed }) else { return }
         profiles[index].allergies.append(trimmed)
         save()
-        Task { await generateSynonyms(for: trimmed, profileId: profileId) }
     }
 
     func removeAllergy(profileId: String, allergen: String) {
         guard let index = profiles.firstIndex(where: { $0.id == profileId }) else { return }
         profiles[index].allergies.removeAll { $0 == allergen }
-        profiles[index].synonyms.removeValue(forKey: allergen)
+        profiles[index].forgetTerms(of: allergen)
         save()
     }
 
@@ -140,39 +138,32 @@ class ProfileStore {
         guard !profiles[index].intolerances.contains(where: { $0.lowercased() == trimmed }) else { return }
         profiles[index].intolerances.append(trimmed)
         save()
-        Task { await generateSynonyms(for: trimmed, profileId: profileId) }
     }
 
     func removeIntolerance(profileId: String, allergen: String) {
         guard let index = profiles.firstIndex(where: { $0.id == profileId }) else { return }
         profiles[index].intolerances.removeAll { $0 == allergen }
-        profiles[index].synonyms.removeValue(forKey: allergen)
+        profiles[index].forgetTerms(of: allergen)
         save()
     }
 
-    // MARK: - Synonym generation
+    // MARK: - Derived names
 
-    /// Generate synonyms for a single term and save to the profile.
-    /// Catalog entries already have a fixed list and never call the AI.
-    func generateSynonyms(for term: String, profileId: String) async {
-        guard AllergenCatalog.family(for: term) == nil else { return }
-        let syns = await SynonymService.generateSynonyms(for: term)
-        guard !syns.isEmpty else { return }
-        guard let index = profiles.firstIndex(where: { $0.id == profileId }) else { return }
-        profiles[index].synonyms[term] = syns
-        save()
+    func addTerm(_ term: String, to entry: String, profileId: String) {
+        update(profileId) { $0.addTerm(term, to: entry) }
     }
 
-    /// At launch, generate missing synonyms for all profiles in background.
-    private func generateMissingSynonyms() async {
-        guard SynonymService.isAvailable else { return }
-        for profile in profiles {
-            let allTerms = profile.allergies + profile.intolerances
-            for term in allTerms {
-                if profile.needsSynonyms(for: term) {
-                    await generateSynonyms(for: term, profileId: profile.id)
-                }
-            }
-        }
+    func removeTerm(_ term: String, from entry: String, profileId: String) {
+        update(profileId) { $0.removeTerm(term, from: entry) }
+    }
+
+    func restoreTerm(_ term: String, to entry: String, profileId: String) {
+        update(profileId) { $0.restoreTerm(term, to: entry) }
+    }
+
+    private func update(_ id: String, _ change: (inout Profile) -> Void) {
+        guard let index = profiles.firstIndex(where: { $0.id == id }) else { return }
+        change(&profiles[index])
+        save()
     }
 }

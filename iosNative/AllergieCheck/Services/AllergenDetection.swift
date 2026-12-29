@@ -26,15 +26,32 @@ func keywordInText(_ keyword: String, text: String) -> Bool {
 
 /// Same check, on text that is already normalized.
 private func containsTerm(_ term: String, in text: String) -> Bool {
+    guard let pattern = termPattern(term) else { return false }
+    return text.range(of: pattern, options: .regularExpression) != nil
+}
+
+/// Pattern for normalized text: whole words, singular or plural.
+private func termPattern(_ term: String) -> String? {
     let words = normalizeText(term)
         .split(whereSeparator: { $0.isWhitespace || $0 == "-" })
-        .map { word -> String in
-            let base = word.count > 3 && word.hasSuffix("s") ? String(word.dropLast()) : String(word)
-            return NSRegularExpression.escapedPattern(for: base) + "(?:s|es)?"
-        }
-    guard !words.isEmpty else { return false }
-    let pattern = "(?<![a-z0-9])" + words.joined(separator: #"[\s-]+"#) + "(?![a-z0-9])"
-    return text.range(of: pattern, options: .regularExpression) != nil
+        .map { wordPattern(String($0)) }
+    guard !words.isEmpty else { return nil }
+    return "(?<![a-z0-9])" + words.joined(separator: #"[\s-]+"#) + "(?![a-z0-9])"
+}
+
+/// Keep in sync with word_pattern in tools/food-names/build_food_names.py.
+private func wordPattern(_ word: String) -> String {
+    // "maïs" is not a plural: without its "s" it would match the month of May
+    if word == "mais" { return word }
+    let base = word.count > 3 && word.hasSuffix("s") ? String(word.dropLast()) : word
+    let escaped = NSRegularExpression.escapedPattern(for: base)
+    // cherry / cherries
+    if base.hasSuffix("y"), let previous = base.dropLast().last, !"aeiou".contains(previous) {
+        return NSRegularExpression.escapedPattern(for: String(base.dropLast())) + "(?:y|ies?)"
+    }
+    // poireau / poireaux, chou / choux
+    if base.hasSuffix("eau") || base.hasSuffix("eu") || base.hasSuffix("ou") { return escaped + "[xs]?" }
+    return escaped + "(?:s|es?)?"
 }
 
 // MARK: - "Free of" claims
@@ -106,13 +123,24 @@ func neutralizeCompounds(_ text: String) -> String {
 
 // MARK: - Detection
 
+/// Remove other foods whose name contains one of the entry's terms ("pomme cannelle" for "pomme").
+private func removeOtherFoods(_ text: String, for entry: String) -> String {
+    guard AllergenCatalog.family(for: entry) == nil else { return text }
+    return (FoodNames.entry(for: entry)?.otherFoods ?? [])
+        .compactMap(termPattern)
+        .reduce(text) { replace($1, in: $0, with: " _ ") }
+}
+
 /// True if the ingredients contain this profile entry or one of its related names.
 func ingredientsContain(_ entry: String, profile: Profile, text: String) -> Bool {
     let cleaned = removeFreeOfClaims(normalizeText(text), for: entry)
-    let neutralized = neutralizeCompounds(cleaned)
-    return profile.searchTerms(for: entry).contains { term in
+    // The user's own names are searched as is, even inside the name of another food.
+    if profile.customTerms(for: entry).contains(where: { containsTerm($0, in: cleaned) }) { return true }
+    let specific = removeOtherFoods(cleaned, for: entry)
+    let neutralized = neutralizeCompounds(specific)
+    return profile.baseSearchTerms(for: entry).contains { term in
         // A name of several words ("noix de coco") is specific enough for the original text.
-        containsTerm(term, in: term.contains(" ") ? cleaned : neutralized)
+        containsTerm(term, in: term.contains(" ") ? specific : neutralized)
     }
 }
 
@@ -125,6 +153,56 @@ func tagMatches(_ tag: String, entry: String, profile: Profile, includeParent: B
     var terms = profile.searchTerms(for: entry)
     if includeParent { terms += AllergenCatalog.parentLabelTerms(for: entry) }
     return terms.contains { containsTerm($0, in: name) }
+}
+
+/// Where the terms of an entry are in a text, to highlight them.
+/// Skips the names that detection ignores ("pommes de terre" for "pomme").
+func termRanges(for entry: String, profile: Profile, in text: String) -> [Range<String.Index>] {
+    // Normalized copy, with the original position of each of its characters
+    var normalized = ""
+    var positions: [Range<String.Index>] = []
+    for index in text.indices {
+        let piece = normalizeText(String(text[index]))
+        normalized += piece
+        positions += Array(repeating: index..<text.index(after: index), count: piece.count)
+    }
+
+    func offsets(_ pattern: String) -> [Range<Int>] {
+        var found: [Range<Int>] = []
+        var start = normalized.startIndex
+        while start < normalized.endIndex,
+              let range = normalized.range(of: pattern, options: .regularExpression, range: start..<normalized.endIndex),
+              !range.isEmpty {
+            found.append(normalized.distance(from: normalized.startIndex, to: range.lowerBound)
+                ..< normalized.distance(from: normalized.startIndex, to: range.upperBound))
+            start = range.upperBound
+        }
+        return found
+    }
+
+    let otherFoods = AllergenCatalog.family(for: entry) == nil ? FoodNames.entry(for: entry)?.otherFoods ?? [] : []
+    let ignored = otherFoods.compactMap(termPattern).flatMap(offsets)
+    let compounds = misleadingCompounds.flatMap { offsets($0.pattern) }
+    let characters = Array(normalized)
+
+    func ranges(_ terms: [String], filtered: Bool) -> [Range<Int>] {
+        terms.flatMap { term -> [Range<Int>] in
+            guard let pattern = termPattern(term) else { return [] }
+            return offsets(pattern).filter { found in
+                guard filtered else { return true }
+                if ignored.contains(where: { $0.overlaps(found) }) { return false }
+                return term.contains(" ") || !compounds.contains { compound in
+                    compound.overlaps(found)
+                        && !containsTerm(term, in: neutralizeCompounds(String(characters[compound])))
+                }
+            }
+        }
+    }
+
+    return (ranges(profile.baseSearchTerms(for: entry), filtered: true)
+        + ranges(profile.customTerms(for: entry), filtered: false))
+        .filter { $0.upperBound <= positions.count }
+        .map { positions[$0.lowerBound].lowerBound..<positions[$0.upperBound - 1].upperBound }
 }
 
 /// Run detection across all profiles. Returns only profiles with at least one detection.
@@ -154,6 +232,13 @@ func detectAllProfiles(_ profiles: [Profile], ingredientsText: String?, allergen
 
 // MARK: - AI merge
 
+/// True when two names are the same entry ("pommes" and "apple"), not when one contains the other.
+func isSameEntry(_ first: String, _ second: String) -> Bool {
+    if AllergenCatalog.normalize(first) == AllergenCatalog.normalize(second) { return true }
+    if let family = AllergenCatalog.family(for: first) { return family.id == AllergenCatalog.family(for: second)?.id }
+    return FoodNames.isSameFood(first, second)
+}
+
 /// Merges keyword-detection results with AI-detected allergens.
 /// AI findings already caught by keywords are skipped. New findings are added as aiOnly.
 func mergeWithAIFindings(
@@ -161,49 +246,21 @@ func mergeWithAIFindings(
     aiDetected: [String],
     profiles: [Profile]
 ) -> [DetectionResult] {
-    var resultMap: [String: DetectionResult] = [:]
-    for r in keywordResults {
-        resultMap[r.profileName] = r
-    }
+    let found = aiDetected.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    let lowerAI = aiDetected.map { $0.lowercased().trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-
-    for profile in profiles {
-        for aiAllergen in lowerAI {
-            let inAllergies = profile.allergies.contains { a in
-                let la = a.lowercased()
-                return aiAllergen.contains(la) || la.contains(aiAllergen)
-            }
-            let inIntolerances = profile.intolerances.contains { i in
-                let li = i.lowercased()
-                return aiAllergen.contains(li) || li.contains(aiAllergen)
-            }
-
-            guard inAllergies || inIntolerances else { continue }
-
-            if resultMap[profile.name] == nil {
-                resultMap[profile.name] = DetectionResult(
-                    profileName: profile.name,
-                    detectedAllergies: [],
-                    detectedIntolerances: []
-                )
-            }
-
-            var entry = resultMap[profile.name]!
-            let alreadyCaught = (entry.detectedAllergies + entry.detectedIntolerances).contains { kw in
-                let lkw = kw.lowercased()
-                return lkw.contains(aiAllergen) || aiAllergen.contains(lkw)
-            }
-            if alreadyCaught { continue }
-
-            if inAllergies && !entry.aiOnlyAllergies.contains(aiAllergen) {
-                entry.aiOnlyAllergies.append(aiAllergen)
-            } else if inIntolerances && !entry.aiOnlyIntolerances.contains(aiAllergen) {
-                entry.aiOnlyIntolerances.append(aiAllergen)
-            }
-            resultMap[profile.name] = entry
+    return profiles.compactMap { profile in
+        // Two profiles may share a name: the entries must match too
+        var result = keywordResults.first {
+            $0.profileName == profile.name
+                && Set($0.detectedAllergies).isSubset(of: profile.allergies)
+                && Set($0.detectedIntolerances).isSubset(of: profile.intolerances)
         }
+            ?? DetectionResult(profileName: profile.name, detectedAllergies: [], detectedIntolerances: [])
+        func added(_ entries: [String], _ caught: [String]) -> [String] {
+            entries.filter { entry in !caught.contains(entry) && found.contains { isSameEntry($0, entry) } }
+        }
+        result.aiOnlyAllergies = added(profile.allergies, result.detectedAllergies)
+        result.aiOnlyIntolerances = added(profile.intolerances, result.detectedIntolerances)
+        return result.hasDetections ? result : nil
     }
-
-    return Array(resultMap.values).filter { $0.hasDetections }
 }

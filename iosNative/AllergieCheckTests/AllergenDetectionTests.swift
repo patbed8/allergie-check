@@ -4,8 +4,9 @@ import XCTest
 final class AllergenDetectionTests: XCTestCase {
 
     private func detects(_ entry: String, _ ingredients: String?, tags: [String] = [],
-                         synonyms: [String: [String]] = [:]) -> Bool {
-        let profile = Profile(id: "1", name: "Test", allergies: [entry], intolerances: [], synonyms: synonyms)
+                         adding: [String] = []) -> Bool {
+        var profile = Profile(id: "1", name: "Test", allergies: [entry], intolerances: [])
+        adding.forEach { profile.addTerm($0, to: entry) }
         return !detectAllProfiles([profile], ingredientsText: ingredients, allergenTags: tags).isEmpty
     }
 
@@ -79,15 +80,11 @@ final class AllergenDetectionTests: XCTestCase {
         ])
     }
 
-    func testTermsOutsideTheCatalogUseSavedSynonyms() {
-        XCTAssertFalse(detects("pomme", "apple and/or grape juice"))
-        XCTAssertTrue(detects("pomme", "apple and/or grape juice", synonyms: ["pomme": ["apple"]]))
+    func testUnknownWordsUseOnlyTheNamesTheUserAdds() {
         XCTAssertTrue(detects("codéine", "codéine"))
+        XCTAssertFalse(detects("codéine", "méthylmorphine"))
+        XCTAssertTrue(detects("codéine", "méthylmorphine", adding: ["Méthylmorphine "]))
         XCTAssertFalse(detects("codéine", "thon, eau, sel", tags: ["en:fish"]))
-    }
-
-    func testCatalogWinsOverSavedSynonyms() {
-        XCTAssertFalse(detects("lait", "sucre, sel", synonyms: ["lait": ["sucre"]]))
     }
 
     func testOpenFoodFactsTags() {
@@ -106,13 +103,6 @@ final class AllergenDetectionTests: XCTestCase {
         let saved = #"[{"id":"abc","name":"Moi","allergies":["arachides"],"intolerances":["lactose"]}]"#
         let profiles = try JSONDecoder().decode([Profile].self, from: Data(saved.utf8))
         XCTAssertEqual(profiles.first?.allergies, ["arachides"])
-        XCTAssertEqual(profiles.first?.synonyms, [:])
         XCTAssertEqual(try JSONDecoder().decode([Profile].self, from: JSONEncoder().encode(profiles)), profiles)
-    }
-
-    func testOnlyUnknownTermsNeedAI() {
-        let profile = Profile(id: "1", name: "Test", allergies: [], intolerances: [])
-        XCTAssertFalse(profile.needsSynonyms(for: "arachides"))
-        XCTAssertTrue(profile.needsSynonyms(for: "pomme"))
     }
 }

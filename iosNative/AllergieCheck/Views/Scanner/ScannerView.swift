@@ -789,72 +789,31 @@ struct ScannerView: View {
             return AttributedString(text)
         }
 
-        // Collect keywords for detected allergens and intolerances
-        var allergyKeywords: Set<String> = []
-        var intoleranceKeywords: Set<String> = []
-
-        for result in results {
-            for profile in profileStore.activeProfiles {
-                for name in result.detectedAllergies + result.aiOnlyAllergies {
-                    profile.searchTerms(for: name).forEach { allergyKeywords.insert($0) }
-                }
-                for name in result.detectedIntolerances + result.aiOnlyIntolerances {
-                    profile.searchTerms(for: name).forEach { intoleranceKeywords.insert($0) }
-                }
-            }
-        }
-        // Allergies take priority for shared keywords
-        intoleranceKeywords.subtract(allergyKeywords)
-
-        // Find keyword positions in the text
         struct HighlightRange {
             let range: Range<String.Index>
             let isAllergy: Bool
         }
         var highlights: [HighlightRange] = []
 
-        func findKeyword(_ kw: String, isAllergy: Bool) {
-            var searchStart = text.startIndex
-            while searchStart < text.endIndex {
-                guard var range = text.range(of: kw, options: [.caseInsensitive, .diacriticInsensitive],
-                                              range: searchStart..<text.endIndex) else { break }
-
-                // Include the plural form ("arachide" also highlights "arachides")
-                for suffix in ["es", "s"] where text[range.upperBound...].lowercased().hasPrefix(suffix) {
-                    let end = text.index(range.upperBound, offsetBy: suffix.count)
-                    if end == text.endIndex || !text[end].isLetter {
-                        range = range.lowerBound..<end
-                        break
-                    }
-                }
-
-                // Word boundary check for single-word keywords
-                var matchValid = true
-                if !kw.contains(" ") {
-                    let isWordStart = range.lowerBound == text.startIndex ||
-                        !text[text.index(before: range.lowerBound)].isLetter
-                    let isWordEnd = range.upperBound == text.endIndex ||
-                        !text[range.upperBound].isLetter
-                    matchValid = isWordStart && isWordEnd
-                }
-
-                if matchValid {
-                    let overlaps = highlights.contains { $0.range.overlaps(range) }
-                    if !overlaps {
-                        highlights.append(HighlightRange(range: range, isAllergy: isAllergy))
-                    }
-                }
-                searchStart = range.upperBound
+        func add(_ ranges: [Range<String.Index>], isAllergy: Bool) {
+            // Longer names first, to avoid partial highlights
+            for range in ranges.sorted(by: { text[$0].count > text[$1].count })
+            where !highlights.contains(where: { $0.range.overlaps(range) }) {
+                highlights.append(HighlightRange(range: range, isAllergy: isAllergy))
             }
         }
 
-        // Process longer keywords first to avoid partial matches
-        for kw in allergyKeywords.sorted(by: { $0.count > $1.count }) {
-            findKeyword(kw, isAllergy: true)
+        func ranges(_ entries: (DetectionResult) -> [String]) -> [Range<String.Index>] {
+            results.flatMap { result -> [Range<String.Index>] in
+                guard let profile = profileStore.activeProfiles.first(where: { $0.name == result.profileName })
+                else { return [] }
+                return entries(result).flatMap { termRanges(for: $0, profile: profile, in: text) }
+            }
         }
-        for kw in intoleranceKeywords.sorted(by: { $0.count > $1.count }) {
-            findKeyword(kw, isAllergy: false)
-        }
+
+        // Allergies take priority over intolerances
+        add(ranges { $0.detectedAllergies + $0.aiOnlyAllergies }, isAllergy: true)
+        add(ranges { $0.detectedIntolerances + $0.aiOnlyIntolerances }, isAllergy: false)
 
         highlights.sort { $0.range.lowerBound < $1.range.lowerBound }
 

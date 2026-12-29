@@ -99,8 +99,8 @@ struct OnDeviceAIService {
                     return parsed.filter { allergen in
                         let cleaned = neutralizeCompounds(removeFreeOfClaims(normalized, for: allergen))
                         return profiles.contains { profile in
-                            // The catalog is precise enough to require whole words
-                            if AllergenCatalog.family(for: allergen) != nil {
+                            // Verified names are precise enough to require whole words
+                            if profile.source(for: allergen) != .none {
                                 return ingredientsContain(allergen, profile: profile, text: ingredientsText)
                             }
                             return profile.searchTerms(for: allergen).contains { cleaned.contains(normalizeText($0)) }

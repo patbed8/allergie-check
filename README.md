@@ -76,6 +76,8 @@ cd allergie-check
 
 [MIT](LICENSE)
 
+The food names database (`tools/food-names/overrides.json` and `FoodNames.json`) is adapted from Open Food Facts and available under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). See [tools/food-names](tools/food-names/README.md).
+
 -----
 
 ## Resources

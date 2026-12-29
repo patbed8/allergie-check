@@ -1,7 +1,7 @@
 // AllergenCatalog.swift — Fixed synonym lists (FR + EN) for Canada's priority allergens.
 //
 // Offline and available on every iPhone. Terms that are not covered here return nil:
-// the caller then uses the AI-generated synonyms, or the exact term as a last resort.
+// the caller then uses FoodNames, or the exact term as a last resort.
 //
 // Main sources: Health Canada "Priority food allergens" pages and Québec.ca
 // "Allergènes : différentes appellations". Everyday foods, species and some FR/EN
