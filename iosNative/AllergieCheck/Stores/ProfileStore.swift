@@ -60,9 +60,11 @@ class ProfileStore {
         iCloud.synchronize()
     }
 
-    @objc private func iCloudDidChange(_ notification: Notification) {
+    /// nonisolated: iCloud does not guarantee that this arrives on the main thread,
+    /// and Swift 6 stops the app when a main-actor method is entered from another one.
+    @objc private nonisolated func iCloudDidChange(_ notification: Notification) {
         // Another device changed the profiles — merge in
-        syncFromICloud()
+        Task { @MainActor in self.syncFromICloud() }
     }
 
     private func syncFromICloud() {

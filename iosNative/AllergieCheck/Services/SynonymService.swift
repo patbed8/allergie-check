@@ -6,15 +6,22 @@ import Foundation
 import FoundationModels
 #endif
 
+// PCC stays compiled out until Apple grants com.apple.developer.private-cloud-compute.
+// Without that entitlement, using the PCC model stops the app with a fatal error that
+// cannot be caught, even though its availability reads .available.
+// Once granted: add the entitlement, then PCC_ENABLED to SWIFT_ACTIVE_COMPILATION_CONDITIONS.
+
 enum SynonymService {
 
     /// True if at least one AI tier can generate synonyms right now.
     static var isAvailable: Bool {
         #if canImport(FoundationModels)
+        #if PCC_ENABLED
         if #available(iOS 27, *) {
             let pcc = PrivateCloudComputeLanguageModel()
             if case .available = pcc.availability { return true }
         }
+        #endif
         if #available(iOS 26, *) {
             return SystemLanguageModel.default.isAvailable
         }
@@ -32,6 +39,7 @@ enum SynonymService {
     /// Network failures, quota limits, and parsing errors are all caught silently.
     static func generateSynonyms(for term: String) async -> [String] {
         #if canImport(FoundationModels)
+        #if PCC_ENABLED
         if #available(iOS 27, *) {
             let pcc = PrivateCloudComputeLanguageModel()
             if case .available = pcc.availability {
@@ -42,6 +50,7 @@ enum SynonymService {
                 // PCC failed (network, quota, etc.) — fall through to on-device
             }
         }
+        #endif
         if #available(iOS 26, *) {
             if SystemLanguageModel.default.isAvailable {
                 let session = LanguageModelSession(instructions: onDeviceInstructionsText)
@@ -92,6 +101,7 @@ enum SynonymService {
     }
 
     #if canImport(FoundationModels)
+    #if PCC_ENABLED
     /// PCC guided generation with light reasoning — iOS 27+ only (ContextOptions requires iOS 27+).
     @available(iOS 27, *)
     private static func runPCC(_ session: LanguageModelSession, term: String) async -> [String]? {
@@ -111,6 +121,7 @@ enum SynonymService {
             return nil
         }
     }
+    #endif
 
     /// On-device text response + JSON parsing — the proven approach for iOS 26.
     @available(iOS 26, *)
