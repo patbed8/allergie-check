@@ -760,14 +760,14 @@ struct ScannerView: View {
         let cleaned = tag.replacingOccurrences(of: #"^[a-z]{2}:"#, with: "", options: .regularExpression).lowercased()
         for profile in profileStore.activeProfiles {
             for allergen in profile.allergies {
-                let keywords = getKeywords(for: allergen)
-                if keywords.contains(where: { cleaned.contains($0) || $0.contains(cleaned) }) {
+                let terms = profile.searchTerms(for: allergen)
+                if terms.contains(where: { cleaned.contains($0) || $0.contains(cleaned) }) {
                     return .allergy
                 }
             }
             for intolerance in profile.intolerances {
-                let keywords = getKeywords(for: intolerance)
-                if keywords.contains(where: { cleaned.contains($0) || $0.contains(cleaned) }) {
+                let terms = profile.searchTerms(for: intolerance)
+                if terms.contains(where: { cleaned.contains($0) || $0.contains(cleaned) }) {
                     return .intolerance
                 }
             }
@@ -785,11 +785,13 @@ struct ScannerView: View {
         var intoleranceKeywords: Set<String> = []
 
         for result in results {
-            for name in result.detectedAllergies + result.aiOnlyAllergies {
-                getKeywords(for: name).forEach { allergyKeywords.insert($0) }
-            }
-            for name in result.detectedIntolerances + result.aiOnlyIntolerances {
-                getKeywords(for: name).forEach { intoleranceKeywords.insert($0) }
+            for profile in profileStore.activeProfiles {
+                for name in result.detectedAllergies + result.aiOnlyAllergies {
+                    profile.searchTerms(for: name).forEach { allergyKeywords.insert($0) }
+                }
+                for name in result.detectedIntolerances + result.aiOnlyIntolerances {
+                    profile.searchTerms(for: name).forEach { intoleranceKeywords.insert($0) }
+                }
             }
         }
         // Allergies take priority for shared keywords

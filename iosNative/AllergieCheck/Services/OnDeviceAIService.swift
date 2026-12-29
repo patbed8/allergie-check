@@ -82,11 +82,9 @@ struct OnDeviceAIService {
                 // Strip markdown code fences if present (e.g. ```json ... ```)
                 var jsonText = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 if jsonText.hasPrefix("```") {
-                    // Remove opening fence (```json or ```)
                     if let firstNewline = jsonText.firstIndex(of: "\n") {
                         jsonText = String(jsonText[jsonText.index(after: firstNewline)...])
                     }
-                    // Remove closing fence
                     if let lastFence = jsonText.range(of: "```", options: .backwards) {
                         jsonText = String(jsonText[..<lastFence.lowerBound])
                     }
@@ -97,14 +95,16 @@ struct OnDeviceAIService {
                 if let data = jsonText.data(using: .utf8),
                    let parsed = try? JSONSerialization.jsonObject(with: data) as? [String] {
                     // Filter out hallucinations: corroborate against cleaned ingredient text
-                    // Apply the same "free of" removal and compound neutralization as keyword detection
                     let cleaned = neutralizeCompounds(removeFreeOfClaims(ingredientsText.lowercased()))
                     return parsed.filter { allergen in
-                        let keywords = getKeywords(for: allergen)
+                        // Check the term itself
                         if cleaned.contains(allergen.lowercased()) { return true }
-                        return keywords.contains { kw in
-                            cleaned.contains(kw.lowercased())
+                        // Check profile synonyms for this allergen
+                        for profile in profiles {
+                            let terms = profile.searchTerms(for: allergen)
+                            if terms.contains(where: { cleaned.contains($0) }) { return true }
                         }
+                        return false
                     }
                 }
                 return []

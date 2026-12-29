@@ -9,6 +9,7 @@ struct Profile: Identifiable, Codable, Equatable {
     var name: String
     var allergies: [String]
     var intolerances: [String]
+    var synonyms: [String: [String]] = [:]
 
     static func makeId() -> String {
         UUID().uuidString
@@ -16,6 +17,12 @@ struct Profile: Identifiable, Codable, Equatable {
 
     var itemCount: Int {
         allergies.count + intolerances.count
+    }
+
+    /// Returns all search terms for a given allergen/intolerance: the term itself + its synonyms.
+    func searchTerms(for term: String) -> [String] {
+        let syns = synonyms[term] ?? []
+        return [term.lowercased()] + syns.map { $0.lowercased() }
     }
 }
 

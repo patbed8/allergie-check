@@ -289,7 +289,7 @@ struct ProfileDetailView: View {
             }
         }
         .sheet(item: $selectedAllergen) { allergen in
-            SynonymsSheet(allergen: allergen, lang: lang)
+            SynonymsSheet(allergen: allergen, profile: liveProfile, profileStore: profileStore, lang: lang)
                 .presentationDetents([.medium])
         }
     }
@@ -448,11 +448,21 @@ struct FamilyListView: View {
 
 struct SynonymsSheet: View {
     let allergen: String
+    let profile: Profile
+    let profileStore: ProfileStore
     let lang: AppLanguage
     @Environment(\.dismiss) private var dismiss
+    @State private var isGenerating = false
 
     private var t: Labels { Labels(lang: lang) }
-    private var synonyms: [String] { getAllergenSynonyms(for: allergen) }
+
+    private var liveProfile: Profile {
+        profileStore.profiles.first(where: { $0.id == profile.id }) ?? profile
+    }
+
+    private var synonyms: [String] {
+        liveProfile.synonyms[allergen] ?? []
+    }
 
     var body: some View {
         NavigationStack {
@@ -467,15 +477,33 @@ struct SynonymsSheet: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
-                    FlowLayout(spacing: 8) {
-                        ForEach(synonyms, id: \.self) { synonym in
-                            Text(synonym)
+                    if synonyms.isEmpty {
+                        if isGenerating {
+                            HStack(spacing: 8) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text(t.synonymsGenerating)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.top, 8)
+                        } else {
+                            Text(t.synonymsUnavailable)
                                 .font(.subheadline)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 5)
-                                .background(Color(.secondarySystemGroupedBackground))
-                                .clipShape(Capsule())
-                                .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 8)
+                        }
+                    } else {
+                        FlowLayout(spacing: 8) {
+                            ForEach(synonyms, id: \.self) { synonym in
+                                Text(synonym)
+                                    .font(.subheadline)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 5)
+                                    .background(Color(.secondarySystemGroupedBackground))
+                                    .clipShape(Capsule())
+                                    .overlay(Capsule().stroke(Color(.separator), lineWidth: 0.5))
+                            }
                         }
                     }
                 }
@@ -487,6 +515,14 @@ struct SynonymsSheet: View {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
                     }
+                }
+            }
+            .task {
+                if synonyms.isEmpty {
+                    guard SynonymService.isAvailable else { return }
+                    isGenerating = true
+                    await profileStore.generateSynonyms(for: allergen, profileId: profile.id)
+                    isGenerating = false
                 }
             }
         }

@@ -3,6 +3,7 @@
 import Foundation
 import Observation
 
+@MainActor
 @Observable
 class ProfileStore {
     var profiles: [Profile] = []
@@ -14,6 +15,7 @@ class ProfileStore {
     init() {
         loadProfiles()
         startObservingICloud()
+        Task { await generateMissingSynonyms() }
     }
 
     deinit {
@@ -119,11 +121,13 @@ class ProfileStore {
         guard !profiles[index].allergies.contains(where: { $0.lowercased() == trimmed }) else { return }
         profiles[index].allergies.append(trimmed)
         save()
+        Task { await generateSynonyms(for: trimmed, profileId: profileId) }
     }
 
     func removeAllergy(profileId: String, allergen: String) {
         guard let index = profiles.firstIndex(where: { $0.id == profileId }) else { return }
         profiles[index].allergies.removeAll { $0 == allergen }
+        profiles[index].synonyms.removeValue(forKey: allergen)
         save()
     }
 
@@ -134,11 +138,37 @@ class ProfileStore {
         guard !profiles[index].intolerances.contains(where: { $0.lowercased() == trimmed }) else { return }
         profiles[index].intolerances.append(trimmed)
         save()
+        Task { await generateSynonyms(for: trimmed, profileId: profileId) }
     }
 
     func removeIntolerance(profileId: String, allergen: String) {
         guard let index = profiles.firstIndex(where: { $0.id == profileId }) else { return }
         profiles[index].intolerances.removeAll { $0 == allergen }
+        profiles[index].synonyms.removeValue(forKey: allergen)
         save()
+    }
+
+    // MARK: - Synonym generation
+
+    /// Generate synonyms for a single term and save to the profile.
+    func generateSynonyms(for term: String, profileId: String) async {
+        let syns = await SynonymService.generateSynonyms(for: term)
+        guard !syns.isEmpty else { return }
+        guard let index = profiles.firstIndex(where: { $0.id == profileId }) else { return }
+        profiles[index].synonyms[term] = syns
+        save()
+    }
+
+    /// At launch, generate missing synonyms for all profiles in background.
+    private func generateMissingSynonyms() async {
+        guard SynonymService.isAvailable else { return }
+        for profile in profiles {
+            let allTerms = profile.allergies + profile.intolerances
+            for term in allTerms {
+                if (profile.synonyms[term] ?? []).isEmpty {
+                    await generateSynonyms(for: term, profileId: profile.id)
+                }
+            }
+        }
     }
 }

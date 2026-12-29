@@ -76,6 +76,8 @@ struct Labels {
     var intolerances: String { lang == .fr ? "Intolérances" : "Intolerances" }
     var synonymsTitle: String { lang == .fr ? "Noms dérivés" : "Derived names" }
     var synonymsSubtitle: String { "FR · EN" }
+    var synonymsUnavailable: String { lang == .fr ? "Synonymes non disponibles — seul le terme exact sera détecté." : "Synonyms unavailable — only the exact term will be detected." }
+    var synonymsGenerating: String { lang == .fr ? "Génération des synonymes…" : "Generating synonyms…" }
     var noFamily: String { lang == .fr ? "Aucun membre de la famille." : "No family members." }
     var back: String { lang == .fr ? "Retour" : "Back" }
     var deleteConfirmTitle: String { lang == .fr ? "Supprimer" : "Delete" }
