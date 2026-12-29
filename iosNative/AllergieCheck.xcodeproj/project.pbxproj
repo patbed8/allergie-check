@@ -19,6 +19,7 @@
 		92B80D481C06357CB7A60786 /* AllergenDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B96F685B87885C10469D289 /* AllergenDetectionTests.swift */; };
 		97F3E317E4D80ECDED400E99 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4067E209D9CD2C1EA1EE1D2B /* Assets.xcassets */; };
 		9F351117A36984386706602E /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 583F00D78A59538DCC3D73F3 /* OCRService.swift */; };
+		AC5EC7CDF42BF3A09A8CFD6B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F92AB1936394884A06DD2A3B /* PrivacyInfo.xcprivacy */; };
 		AE42D006EC0B2209091759F7 /* ProfilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB63B1A68D9D65D8839477E /* ProfilesView.swift */; };
 		C88FE1672417DE2CDAF78B11 /* AllergenDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A92E0B446DE4AC8B8135A9 /* AllergenDetection.swift */; };
 		CD04674C2FD9FFB5000782A1 /* SynonymService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD04674B2FD9FFB5000782A1 /* SynonymService.swift */; };
@@ -58,6 +59,7 @@
 		CD04674B2FD9FFB5000782A1 /* SynonymService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SynonymService.swift; sourceTree = "<group>"; };
 		CDE03ECB2F8552BA00734AA9 /* AllergieCheck.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AllergieCheck.entitlements; sourceTree = "<group>"; };
 		F21425E7F1A8E46329D7EC75 /* BarcodeScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerView.swift; sourceTree = "<group>"; };
+		F92AB1936394884A06DD2A3B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -99,6 +101,7 @@
 				A5C02AA831D48591888107CD /* Services */,
 				C4A39E8FE02955C88B71F6A2 /* Stores */,
 				91854BE1657E227DDC89EC4B /* Views */,
+				F92AB1936394884A06DD2A3B /* PrivacyInfo.xcprivacy */,
 			);
 			path = AllergieCheck;
 			sourceTree = "<group>";
@@ -250,6 +253,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				97F3E317E4D80ECDED400E99 /* Assets.xcassets in Resources */,
+				AC5EC7CDF42BF3A09A8CFD6B /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -304,6 +308,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = AllergieCheck/AllergieCheck.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 96M3Q424E8;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -395,6 +400,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 96M3Q424E8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -412,6 +418,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 96M3Q424E8;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -486,6 +493,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = AllergieCheck/AllergieCheck.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 96M3Q424E8;
 				GENERATE_INFOPLIST_FILE = NO;
