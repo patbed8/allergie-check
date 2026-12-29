@@ -35,6 +35,7 @@ struct Labels {
     var unavailable: String { lang == .fr ? "Non disponible" : "Not available" }
     var none: String { lang == .fr ? "Aucun" : "None" }
     var safe: String { lang == .fr ? "Aucun allergène détecté." : "No allergens detected." }
+    var safeAdvice: String { lang == .fr ? "Vérifiez toujours l'étiquette avant de consommer." : "Always check the label before eating." }
     var alertAllergies: String { lang == .fr ? "Allergies détectées" : "Allergies detected" }
     var alertIntolerances: String { lang == .fr ? "Intolérances détectées" : "Intolerances detected" }
     var alertAIAllergies: String { lang == .fr ? "Allergies détectées (IA)" : "Allergies detected (AI)" }

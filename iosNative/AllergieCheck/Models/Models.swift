@@ -19,10 +19,32 @@ struct Profile: Identifiable, Codable, Equatable {
         allergies.count + intolerances.count
     }
 
-    /// Returns all search terms for a given allergen/intolerance: the term itself + its synonyms.
+    /// Related names for an entry: the fixed catalog first, then the AI-generated synonyms.
+    func relatedTerms(for term: String) -> [String] {
+        AllergenCatalog.labelTerms(for: term) ?? synonyms[term] ?? []
+    }
+
+    /// Returns all search terms for a given allergen/intolerance: the term itself + its related names.
     func searchTerms(for term: String) -> [String] {
-        let syns = synonyms[term] ?? []
-        return [term.lowercased()] + syns.map { $0.lowercased() }
+        ([term] + relatedTerms(for: term)).map { $0.lowercased() }
+    }
+
+    /// True when the entry is not in the catalog and has no AI synonyms yet.
+    func needsSynonyms(for term: String) -> Bool {
+        relatedTerms(for: term).isEmpty
+    }
+}
+
+extension Profile {
+    /// Profiles saved before v0.8 have no "synonyms" key. Without this, decoding them would
+    /// fail and the user's profiles would be replaced by an empty one.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        allergies = try container.decode([String].self, forKey: .allergies)
+        intolerances = try container.decode([String].self, forKey: .intolerances)
+        synonyms = try container.decodeIfPresent([String: [String]].self, forKey: .synonyms) ?? [:]
     }
 }
 

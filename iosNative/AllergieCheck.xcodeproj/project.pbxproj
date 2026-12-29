@@ -7,13 +7,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		073E3A0B5F94EAE8B71AFBF8 /* AllergenCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608438A7BF0A9CEB53EE4B2C /* AllergenCatalogTests.swift */; };
 		12A7318D2EABDAE65822FFE7 /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C27EE03EFCFC2C60C57B81DB /* ScannerView.swift */; };
+		1DEED9CAC4710B8B4B16AA4A /* AllergenCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */; };
 		3F9E1656269CDDC2ABE9D67D /* BarcodeScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F21425E7F1A8E46329D7EC75 /* BarcodeScannerView.swift */; };
 		4C5917D4E273F6FF763134FC /* OpenFoodFactsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A2DEF4A2ED57691A106BD62 /* OpenFoodFactsService.swift */; };
 		5FC7BA95279619EC4C71CE2B /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A7F8AAEF6C5173E8A0F072F /* Localization.swift */; };
 		70556AFCFE74A72F8944C258 /* OnDeviceAIService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 758F40F0CA0EE97D9ACA8521 /* OnDeviceAIService.swift */; };
 		758F9553AA15189C0F17AA7E /* AllergieCheckApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09096CD9632A5A09B42A4F5E /* AllergieCheckApp.swift */; };
 		7FE6A5453A06A2E80EADD76F /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7572A9B3991D93974F314E93 /* Models.swift */; };
+		92B80D481C06357CB7A60786 /* AllergenDetectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B96F685B87885C10469D289 /* AllergenDetectionTests.swift */; };
 		97F3E317E4D80ECDED400E99 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4067E209D9CD2C1EA1EE1D2B /* Assets.xcassets */; };
 		9F351117A36984386706602E /* OCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 583F00D78A59538DCC3D73F3 /* OCRService.swift */; };
 		AE42D006EC0B2209091759F7 /* ProfilesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BB63B1A68D9D65D8839477E /* ProfilesView.swift */; };
@@ -22,6 +25,16 @@
 		D0D1ACF9EA5A533ABE446362 /* ScanHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E651B60CA4603CD5C8D037 /* ScanHistoryStore.swift */; };
 		DA7F3483D0E7EEB5A50542B0 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34128F3EF7647E8E68086CBC /* ProfileStore.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D294672C457650863FFC6F4C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AE54748F04501785F22A75B6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9E6AEADBD51C690E7FCADC2B;
+			remoteInfo = AllergieCheck;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		088B5DB87801017B31109136 /* AllergieCheck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AllergieCheck.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -33,15 +46,29 @@
 		4067E209D9CD2C1EA1EE1D2B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		50A92E0B446DE4AC8B8135A9 /* AllergenDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllergenDetection.swift; sourceTree = "<group>"; };
 		583F00D78A59538DCC3D73F3 /* OCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRService.swift; sourceTree = "<group>"; };
+		608438A7BF0A9CEB53EE4B2C /* AllergenCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllergenCatalogTests.swift; sourceTree = "<group>"; };
 		6A7F8AAEF6C5173E8A0F072F /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		6BB63B1A68D9D65D8839477E /* ProfilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilesView.swift; sourceTree = "<group>"; };
 		7572A9B3991D93974F314E93 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		758F40F0CA0EE97D9ACA8521 /* OnDeviceAIService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceAIService.swift; sourceTree = "<group>"; };
+		8469B2AFC9B544B3E844F387 /* AllergieCheckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AllergieCheckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8B96F685B87885C10469D289 /* AllergenDetectionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllergenDetectionTests.swift; sourceTree = "<group>"; };
+		B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllergenCatalog.swift; sourceTree = "<group>"; };
 		C27EE03EFCFC2C60C57B81DB /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
 		CD04674B2FD9FFB5000782A1 /* SynonymService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SynonymService.swift; sourceTree = "<group>"; };
 		CDE03ECB2F8552BA00734AA9 /* AllergieCheck.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AllergieCheck.entitlements; sourceTree = "<group>"; };
 		F21425E7F1A8E46329D7EC75 /* BarcodeScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3653307175CCE6943394F54B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		630AA916092A9851E62F5091 /* Profiles */ = {
@@ -93,6 +120,7 @@
 				758F40F0CA0EE97D9ACA8521 /* OnDeviceAIService.swift */,
 				0A2DEF4A2ED57691A106BD62 /* OpenFoodFactsService.swift */,
 				CD04674B2FD9FFB5000782A1 /* SynonymService.swift */,
+				B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -110,6 +138,7 @@
 			isa = PBXGroup;
 			children = (
 				088B5DB87801017B31109136 /* AllergieCheck.app */,
+				8469B2AFC9B544B3E844F387 /* AllergieCheckTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -119,7 +148,18 @@
 			children = (
 				6FFF4286C26991911B954A98 /* AllergieCheck */,
 				C7780C6792C23DC0BEE69495 /* Products */,
+				DF1E20A93A9329E05AEFADB5 /* AllergieCheckTests */,
 			);
+			sourceTree = "<group>";
+		};
+		DF1E20A93A9329E05AEFADB5 /* AllergieCheckTests */ = {
+			isa = PBXGroup;
+			children = (
+				608438A7BF0A9CEB53EE4B2C /* AllergenCatalogTests.swift */,
+				8B96F685B87885C10469D289 /* AllergenDetectionTests.swift */,
+			);
+			name = AllergieCheckTests;
+			path = AllergieCheckTests;
 			sourceTree = "<group>";
 		};
 		EAD755209F112C36744B2126 /* Scanner */ = {
@@ -146,11 +186,27 @@
 			dependencies = (
 			);
 			name = AllergieCheck;
-			packageProductDependencies = (
-			);
 			productName = AllergieCheck;
 			productReference = 088B5DB87801017B31109136 /* AllergieCheck.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A6D6B8F546964B01E0650C90 /* AllergieCheckTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 943651296048C78CA7EF8353 /* Build configuration list for PBXNativeTarget "AllergieCheckTests" */;
+			buildPhases = (
+				C5167D29D1EA52187A940A51 /* Sources */,
+				3653307175CCE6943394F54B /* Frameworks */,
+				6994A75535D681E9A741B637 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BD8662C44E68CA238261D163 /* PBXTargetDependency */,
+			);
+			name = AllergieCheckTests;
+			productName = AllergieCheckTests;
+			productReference = 8469B2AFC9B544B3E844F387 /* AllergieCheckTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -176,11 +232,19 @@
 			projectRoot = "";
 			targets = (
 				9E6AEADBD51C690E7FCADC2B /* AllergieCheck */,
+				A6D6B8F546964B01E0650C90 /* AllergieCheckTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		6994A75535D681E9A741B637 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		D98DBFC6B37B27516D7293E8 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -209,10 +273,29 @@
 				D0D1ACF9EA5A533ABE446362 /* ScanHistoryStore.swift in Sources */,
 				12A7318D2EABDAE65822FFE7 /* ScannerView.swift in Sources */,
 				CD04674C2FD9FFB5000782A1 /* SynonymService.swift in Sources */,
+				1DEED9CAC4710B8B4B16AA4A /* AllergenCatalog.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C5167D29D1EA52187A940A51 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				073E3A0B5F94EAE8B71AFBF8 /* AllergenCatalogTests.swift in Sources */,
+				92B80D481C06357CB7A60786 /* AllergenDetectionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BD8662C44E68CA238261D163 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = AllergieCheck;
+			target = 9E6AEADBD51C690E7FCADC2B /* AllergieCheck */;
+			targetProxy = D294672C457650863FFC6F4C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		993E726D538E6905E326F470 /* Debug */ = {
@@ -231,7 +314,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.7.2;
+				MARKETING_VERSION = 0.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -304,6 +387,39 @@
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		C42D803E0A66534931C5AA91 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 96M3Q424E8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AllergieCheck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AllergieCheck";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		C960097CB66039AF86DB1159 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				DEVELOPMENT_TEAM = 96M3Q424E8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AllergieCheck.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/AllergieCheck";
 			};
 			name = Debug;
 		};
@@ -380,7 +496,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.7.2;
+				MARKETING_VERSION = 0.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -403,6 +519,15 @@
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
+		};
+		943651296048C78CA7EF8353 /* Build configuration list for PBXNativeTarget "AllergieCheckTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C42D803E0A66534931C5AA91 /* Release */,
+				C960097CB66039AF86DB1159 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
 		};
 		CFC358A38B866621E362DEB9 /* Build configuration list for PBXNativeTarget "AllergieCheck" */ = {
 			isa = XCConfigurationList;

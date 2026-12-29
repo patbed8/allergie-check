@@ -151,7 +151,9 @@ class ProfileStore {
     // MARK: - Synonym generation
 
     /// Generate synonyms for a single term and save to the profile.
+    /// Catalog entries already have a fixed list and never call the AI.
     func generateSynonyms(for term: String, profileId: String) async {
+        guard AllergenCatalog.family(for: term) == nil else { return }
         let syns = await SynonymService.generateSynonyms(for: term)
         guard !syns.isEmpty else { return }
         guard let index = profiles.firstIndex(where: { $0.id == profileId }) else { return }
@@ -165,7 +167,7 @@ class ProfileStore {
         for profile in profiles {
             let allTerms = profile.allergies + profile.intolerances
             for term in allTerms {
-                if (profile.synonyms[term] ?? []).isEmpty {
+                if profile.needsSynonyms(for: term) {
                     await generateSynonyms(for: term, profileId: profile.id)
                 }
             }

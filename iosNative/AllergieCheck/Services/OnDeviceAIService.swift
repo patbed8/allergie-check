@@ -95,16 +95,16 @@ struct OnDeviceAIService {
                 if let data = jsonText.data(using: .utf8),
                    let parsed = try? JSONSerialization.jsonObject(with: data) as? [String] {
                     // Filter out hallucinations: corroborate against cleaned ingredient text
-                    let cleaned = neutralizeCompounds(removeFreeOfClaims(ingredientsText.lowercased()))
+                    let normalized = normalizeText(ingredientsText)
                     return parsed.filter { allergen in
-                        // Check the term itself
-                        if cleaned.contains(allergen.lowercased()) { return true }
-                        // Check profile synonyms for this allergen
-                        for profile in profiles {
-                            let terms = profile.searchTerms(for: allergen)
-                            if terms.contains(where: { cleaned.contains($0) }) { return true }
+                        let cleaned = neutralizeCompounds(removeFreeOfClaims(normalized, for: allergen))
+                        return profiles.contains { profile in
+                            // The catalog is precise enough to require whole words
+                            if AllergenCatalog.family(for: allergen) != nil {
+                                return ingredientsContain(allergen, profile: profile, text: ingredientsText)
+                            }
+                            return profile.searchTerms(for: allergen).contains { cleaned.contains(normalizeText($0)) }
                         }
-                        return false
                     }
                 }
                 return []

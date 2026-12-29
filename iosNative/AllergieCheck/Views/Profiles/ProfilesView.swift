@@ -461,7 +461,7 @@ struct SynonymsSheet: View {
     }
 
     private var synonyms: [String] {
-        liveProfile.synonyms[allergen] ?? []
+        liveProfile.relatedTerms(for: allergen)
     }
 
     var body: some View {

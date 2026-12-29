@@ -1,102 +1,148 @@
-// AllergenDetection.swift — Profile-based allergen detection using dynamic synonyms
+// AllergenDetection.swift — Allergen detection from the catalog and profile synonyms
 
 import Foundation
 
-// MARK: - Accent normalization
+// MARK: - Text normalization
 
-/// Strip accents to normalize French text (e.g. "epeautre" -> "epeautre")
-func stripAccents(_ str: String) -> String {
-    str.folding(options: .diacriticInsensitive, locale: .current)
+/// Lowercase, no accents, "œ" as "oe", straight apostrophes.
+func normalizeText(_ text: String) -> String {
+    text.lowercased()
+        .replacingOccurrences(of: "œ", with: "oe")
+        .replacingOccurrences(of: "’", with: "'")
+        .folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_CA"))
 }
 
-// MARK: - Free-of claim removal
-
-/// Remove entire ingredient segments that contain "sans X", "X-free", or "free of X".
-/// Splits by comma and drops any segment that matches a free-of pattern.
-func removeFreeOfClaims(_ text: String) -> String {
-    let segments = text.components(separatedBy: ",")
-    let filtered = segments.filter { segment in
-        let s = segment.trimmingCharacters(in: .whitespaces).lowercased()
-        if s.range(of: #"\bsans\s+\w+"#, options: .regularExpression) != nil { return false }
-        if s.range(of: #"\w+[-\s]free\b"#, options: .regularExpression) != nil { return false }
-        if s.range(of: #"\bfree\s+of\s+\w+"#, options: .regularExpression) != nil { return false }
-        return true
-    }
-    return filtered.joined(separator: ",")
+private func replace(_ pattern: String, in text: String, with template: String) -> String {
+    text.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
 }
 
-// MARK: - Word-boundary keyword matching
+// MARK: - Term matching
 
-/// Check if keyword appears as a whole word (not as substring of another word).
-/// Multi-word keywords (e.g. "noix du bresil") use simple contains since they're specific enough.
-func keywordInText(_ kw: String, text: String) -> Bool {
-    if kw.contains(" ") {
-        return text.contains(kw) || text.contains(stripAccents(kw))
+/// Check if a term appears as whole words, in singular or plural form.
+/// Any character other than a letter or digit is a boundary ("lait/milk", "[sulfites]", "soya*").
+func keywordInText(_ keyword: String, text: String) -> Bool {
+    containsTerm(keyword, in: normalizeText(text))
+}
+
+/// Same check, on text that is already normalized.
+private func containsTerm(_ term: String, in text: String) -> Bool {
+    let words = normalizeText(term)
+        .split(whereSeparator: { $0.isWhitespace || $0 == "-" })
+        .map { word -> String in
+            let base = word.count > 3 && word.hasSuffix("s") ? String(word.dropLast()) : String(word)
+            return NSRegularExpression.escapedPattern(for: base) + "(?:s|es)?"
+        }
+    guard !words.isEmpty else { return false }
+    let pattern = "(?<![a-z0-9])" + words.joined(separator: #"[\s-]+"#) + "(?![a-z0-9])"
+    return text.range(of: pattern, options: .regularExpression) != nil
+}
+
+// MARK: - "Free of" claims
+
+/// Claims about these substances say nothing about the rest of the family:
+/// lactose-free milk still contains milk proteins.
+private let partialClaims: Set<String> = Set(
+    ["lactose", "caséine", "casein", "blanc d'oeuf", "jaune d'oeuf", "egg white", "egg yolk",
+     "beurre d'arachide", "peanut butter", "farine de blé", "wheat flour"].map(AllergenCatalog.normalize))
+
+/// Substances whose "free of" claim clears an ingredient for this entry.
+private func clearingClaims(for entry: String) -> [String] {
+    let own = AllergenCatalog.normalize(entry)
+    let family = (AllergenCatalog.family(for: entry)?.aliases ?? [])
+        .map(AllergenCatalog.normalize)
+        .filter { !partialClaims.contains($0) }
+    return Array(Set([own] + family)).filter { !$0.isEmpty }
+}
+
+/// Handle "sans X", "X-free" and "free of X" in normalized text.
+/// - The claim itself is always removed, so "sans gluten" never counts as gluten.
+/// - The ingredient it describes is removed only when the claim is about this entry:
+///   "avoine sans gluten" is cleared for gluten, "lait sans lactose" is not cleared for milk.
+func removeFreeOfClaims(_ text: String, for entry: String) -> String {
+    var result = text
+    for claim in clearingClaims(for: entry).sorted(by: { $0.count > $1.count }) {
+        let name = claim.split(separator: " ")
+            .map { NSRegularExpression.escapedPattern(for: String($0)) + "s?" }
+            .joined(separator: #"[\s-]+"#)
+        // The description stays inside the same ingredient and is at most 4 words long.
+        result = replace(#"(?:[a-z0-9'-]+[ \t]+){0,4}\b(?:sans|free (?:of|from))\s+"# + name + #"(?![a-z0-9])"#,
+                         in: result, with: " ")
+        result = replace(#"(?<![a-z0-9])"# + name + #"[\s-]+free(?![a-z0-9])(?!-?\s*(?:range|run))(?:[ \t]+[a-z0-9'-]+){0,4}"#,
+                         in: result, with: " ")
     }
-    let escaped = NSRegularExpression.escapedPattern(for: kw)
-    let pattern = #"(?:^|[\s,;:()])"# + escaped + #"(?:s|es)?(?=[\s,;:().]|$)"#
-    if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
-        let range = NSRange(text.startIndex..., in: text)
-        if regex.firstMatch(in: text, range: range) != nil { return true }
-        let stripped = stripAccents(text)
-        let strippedRange = NSRange(stripped.startIndex..., in: stripped)
-        if regex.firstMatch(in: stripped, range: strippedRange) != nil { return true }
-    }
-    return false
+    result = replace(#"\b(?:sans|free (?:of|from))\s+(?:traces?\s+d(?:e\s+|'))?[a-z0-9]+(?:\s+ni\s+[a-z0-9]+)*"#,
+                     in: result, with: " ")
+    result = replace(#"[a-z0-9]+[\s-]+free\b(?!-?\s*(?:range|run))"#, in: result, with: " ")
+    return result
 }
 
 // MARK: - Compound phrase neutralization
 
-/// Regex patterns for multi-word food terms that contain allergen keywords but are NOT allergens.
-private let safeCompoundPatterns: [(pattern: String, token: String)] = [
-    (#"\bpommes?\s+de\s+\S*erres?\b"#, "_POTATO_"),
-    (#"\bpotatoe?s?\b"#, "_POTATO_"),
-    (#"\bbeurre\s+de\s+cacao\b"#, "_COCOA_BUTTER_"),
-    (#"\bcocoa\s+butter\b"#, "_COCOA_BUTTER_"),
-    (#"\bbeurre\s+de\s+karit\w*\b"#, "_SHEA_BUTTER_"),
-    (#"\bshea\s+butter\b"#, "_SHEA_BUTTER_"),
-    (#"\bcr[eè]me\s+de\s+cacao\b"#, "_COCOA_CREAM_"),
-    (#"\blait\s+de\s+coco\b"#, "_COCONUT_MILK_"),
-    (#"\bcoconut\s+milk\b"#, "_COCONUT_MILK_"),
-    (#"\bcr[eè]me\s+de\s+coco\b"#, "_COCONUT_CREAM_"),
-    (#"\bcoconut\s+cream\b"#, "_COCONUT_CREAM_"),
-]
+/// Foods whose name borrows an allergen word: the misleading word is replaced by "_",
+/// the rest is kept ("beurre d'arachide" still triggers peanut, but not milk).
+private let misleadingCompounds: [(pattern: String, template: String)] = {
+    let plants = "arachides?|cacahuetes?|cacahouetes?|amandes?|cajou|noisettes?|pistaches?|noix|soya|soja|avoine|riz"
+        + "|coco|cacao|karite|sesame|tournesol|chanvre|pois|pommes?"
+    let plantsEN = "peanuts?|almonds?|cashews?|hazelnuts?|pistachios?|nut|soy|soya|oat|rice|coconut|cocoa|shea"
+        + "|sesame|sunflower|hemp|pea|apple"
+    return [
+        // Also tolerates OCR typos such as "pommes de ierre"
+        (#"\bpommes?(\s+de\s+\S*erres?\b)"#, "_$1"),
+        (#"\b(?:beurre|lait|creme)(\s+(?:de\s+|d')(?:"# + plants + #")\b)"#, "_$1"),
+        (#"\b((?:"# + plantsEN + #")\s+)(?:butter|milk|cream)\b(?!\s+(?:chocolate|powder|solids|cheese))"#, "$1_"),
+        (#"\bcreme(\s+de\s+tartre\b)"#, "_$1"),
+        (#"\bcream(\s+of\s+tartar\b)"#, "_$1"),
+        (#"\bnoix(\s+de\s+(?:coco|muscade)\b)"#, "_$1"),
+        // Corn and buckwheat
+        (#"\bble(\s+(?:d'inde|noir|sarrasin)\b)"#, "_$1"),
+        (#"\bsemoule(\s+de\s+(?:mais|riz)\b)"#, "_$1"),
+    ]
+}()
 
-/// Replace known safe compound phrases with neutral tokens to prevent false positives.
+/// Works on normalized text.
 func neutralizeCompounds(_ text: String) -> String {
-    var result = text
-    for (pattern, token) in safeCompoundPatterns {
-        if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
-            result = regex.stringByReplacingMatches(
-                in: result, range: NSRange(result.startIndex..., in: result), withTemplate: token)
-        }
-    }
-    return result
+    misleadingCompounds.reduce(text) { replace($1.pattern, in: $0, with: $1.template) }
 }
 
-// MARK: - Detection using profile synonyms
+// MARK: - Detection
 
-/// Detect which allergens from the list appear in the text or tags, using profile synonyms.
-func detectAllergens(_ list: [String], profile: Profile, text: String, tags: [String]) -> [String] {
-    list.filter { allergen in
-        let searchTerms = profile.searchTerms(for: allergen)
-        let inIngredients = searchTerms.contains { kw in keywordInText(kw, text: text) }
-        let inTags = tags.contains { tag in
-            searchTerms.contains { kw in tag.contains(kw) || kw.contains(tag) }
-        }
-        return inIngredients || inTags
+/// True if the ingredients contain this profile entry or one of its related names.
+func ingredientsContain(_ entry: String, profile: Profile, text: String) -> Bool {
+    let cleaned = removeFreeOfClaims(normalizeText(text), for: entry)
+    let neutralized = neutralizeCompounds(cleaned)
+    return profile.searchTerms(for: entry).contains { term in
+        // A name of several words ("noix de coco") is specific enough for the original text.
+        containsTerm(term, in: term.contains(" ") ? cleaned : neutralized)
     }
 }
 
-/// Run detection across all profiles using each profile's saved synonyms.
-/// Returns only profiles with at least one detection.
+/// True if an Open Food Facts tag ("en:sesame-seeds") matches this profile entry.
+/// - Parameter includeParent: for a single food ("amande"), also match its broader family ("nuts").
+func tagMatches(_ tag: String, entry: String, profile: Profile, includeParent: Bool = false) -> Bool {
+    let name = normalizeText(tag)
+        .replacingOccurrences(of: #"^[a-z]{2}:"#, with: "", options: .regularExpression)
+        .replacingOccurrences(of: "-", with: " ")
+    var terms = profile.searchTerms(for: entry)
+    if includeParent { terms += AllergenCatalog.parentLabelTerms(for: entry) }
+    return terms.contains { containsTerm($0, in: name) }
+}
+
+/// Run detection across all profiles. Returns only profiles with at least one detection.
 func detectAllProfiles(_ profiles: [Profile], ingredientsText: String?, allergenTags: [String]?) -> [DetectionResult] {
-    let text = neutralizeCompounds(removeFreeOfClaims((ingredientsText ?? "").lowercased()))
-    let tags = (allergenTags ?? []).map { $0.replacingOccurrences(of: #"^[a-z]{2}:"#, with: "", options: .regularExpression).lowercased() }
+    let text = ingredientsText ?? ""
+    let tags = allergenTags ?? []
+    // Without ingredients, the tags are all we have: stay on the safe side.
+    let noIngredients = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
 
     return profiles.compactMap { profile in
-        let allergies = detectAllergens(profile.allergies, profile: profile, text: text, tags: tags)
-        let intolerances = detectAllergens(profile.intolerances, profile: profile, text: text, tags: tags)
+        func detected(_ entries: [String]) -> [String] {
+            entries.filter { entry in
+                ingredientsContain(entry, profile: profile, text: text)
+                    || tags.contains { tagMatches($0, entry: entry, profile: profile, includeParent: noIngredients) }
+            }
+        }
+        let allergies = detected(profile.allergies)
+        let intolerances = detected(profile.intolerances)
         guard !allergies.isEmpty || !intolerances.isEmpty else { return nil }
         return DetectionResult(
             profileName: profile.name,

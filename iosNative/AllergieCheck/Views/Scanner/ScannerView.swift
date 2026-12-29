@@ -427,9 +427,14 @@ struct ScannerView: View {
                     HStack {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
-                        Text(t.safe)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Color(.systemGreen))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(t.safe)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Color(.systemGreen))
+                            Text(t.safeAdvice)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -486,9 +491,14 @@ struct ScannerView: View {
                     HStack {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
-                        Text(t.safe)
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Color(.systemGreen))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(t.safe)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Color(.systemGreen))
+                            Text(t.safeAdvice)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -757,19 +767,12 @@ struct ScannerView: View {
     }
 
     private func tagMatchType(_ tag: String) -> TagMatch {
-        let cleaned = tag.replacingOccurrences(of: #"^[a-z]{2}:"#, with: "", options: .regularExpression).lowercased()
         for profile in profileStore.activeProfiles {
-            for allergen in profile.allergies {
-                let terms = profile.searchTerms(for: allergen)
-                if terms.contains(where: { cleaned.contains($0) || $0.contains(cleaned) }) {
-                    return .allergy
-                }
+            if profile.allergies.contains(where: { tagMatches(tag, entry: $0, profile: profile) }) {
+                return .allergy
             }
-            for intolerance in profile.intolerances {
-                let terms = profile.searchTerms(for: intolerance)
-                if terms.contains(where: { cleaned.contains($0) || $0.contains(cleaned) }) {
-                    return .intolerance
-                }
+            if profile.intolerances.contains(where: { tagMatches(tag, entry: $0, profile: profile) }) {
+                return .intolerance
             }
         }
         return .none
@@ -807,8 +810,17 @@ struct ScannerView: View {
         func findKeyword(_ kw: String, isAllergy: Bool) {
             var searchStart = text.startIndex
             while searchStart < text.endIndex {
-                guard let range = text.range(of: kw, options: [.caseInsensitive, .diacriticInsensitive],
+                guard var range = text.range(of: kw, options: [.caseInsensitive, .diacriticInsensitive],
                                               range: searchStart..<text.endIndex) else { break }
+
+                // Include the plural form ("arachide" also highlights "arachides")
+                for suffix in ["es", "s"] where text[range.upperBound...].lowercased().hasPrefix(suffix) {
+                    let end = text.index(range.upperBound, offsetBy: suffix.count)
+                    if end == text.endIndex || !text[end].isLetter {
+                        range = range.lowerBound..<end
+                        break
+                    }
+                }
 
                 // Word boundary check for single-word keywords
                 var matchValid = true
