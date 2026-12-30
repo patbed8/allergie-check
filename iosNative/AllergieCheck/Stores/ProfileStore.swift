@@ -147,6 +147,10 @@ class ProfileStore {
         save()
     }
 
+    func setAlertTraces(_ on: Bool, profileId: String) {
+        update(profileId) { $0.alertTraces = on }
+    }
+
     // MARK: - Derived names
 
     func addTerm(_ term: String, to entry: String, profileId: String) {

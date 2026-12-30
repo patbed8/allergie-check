@@ -7,6 +7,7 @@ import AVFoundation
 struct ScannerView: View {
     let profileStore: ProfileStore
     let lang: AppLanguage
+    let onOpenProfiles: () -> Void
 
     @State private var scanMode: ScanMode? = nil
     @State private var product: OFFProduct? = nil
@@ -14,6 +15,7 @@ struct ScannerView: View {
     @State private var detectionResults: [DetectionResult]? = nil
     @State private var aiProvider: AIProvider = .none
     @State private var error: String? = nil
+    @State private var errorDetail: String? = nil
     @State private var showNoIngredientsModal = false
     @State private var isLoading = false
     @State private var showImagePicker = false
@@ -53,16 +55,21 @@ struct ScannerView: View {
                 .presentationDragIndicator(.visible)
         }
         .fullScreenCover(isPresented: $showImagePicker) {
-            PhotoCaptureView(
-                onPhotoCaptured: { image in
-                    pickedImage = image
-                    showImagePicker = false
-                },
-                onCancel: {
-                    showImagePicker = false
-                }
-            )
-            .ignoresSafeArea()
+            CameraAccessView(t: t, onCancel: { showImagePicker = false }) {
+                PhotoCaptureView(
+                    labels: t,
+                    onPhotoCaptured: { image in
+                        pickedImage = image
+                        showImagePicker = false
+                    },
+                    onCancel: { showImagePicker = false }
+                )
+            }
+        }
+        .onChange(of: profileStore.profiles) {
+            // A profile changed while a result is on screen: check the product again
+            guard let product, !isLoading else { return }
+            detectionResults = detect(product)
         }
         .onChange(of: pickedImage) { _, newImage in
             if let image = newImage {
@@ -133,7 +140,7 @@ struct ScannerView: View {
                                 Button(role: .destructive) {
                                     scanHistory.removeScan(id: scan.id)
                                 } label: {
-                                    Image(systemName: "trash")
+                                    Label(t.deleteProfile, systemImage: "trash")
                                 }
                             }
                             .listRowInsets(EdgeInsets())
@@ -150,7 +157,7 @@ struct ScannerView: View {
     }
 
     private func recentScanRow(_ scan: ScanResult) -> some View {
-        let summary = scanDetectionSummary(for: scan.productData)
+        let status = verdict(for: scan.productData)
         return HStack(spacing: 12) {
             Image(systemName: scan.source == .ocr ? "doc.text" : "cube")
                 .foregroundStyle(.blue)
@@ -184,19 +191,9 @@ struct ScannerView: View {
 
             Spacer()
 
-            // Detection status icons
-            if summary.allergies > 0 || summary.intolerances > 0 {
-                HStack(spacing: 4) {
-                    if summary.allergies > 0 {
-                        Text("⛔️\(summary.allergies)")
-                            .font(.caption2)
-                    }
-                    if summary.intolerances > 0 {
-                        Text("⚠️\(summary.intolerances)")
-                            .font(.caption2)
-                    }
-                }
-            }
+            Image(systemName: status.icon)
+                .foregroundStyle(status.color)
+                .accessibilityLabel(status.title(t))
 
             Image(systemName: "chevron.right")
                 .font(.caption)
@@ -209,14 +206,16 @@ struct ScannerView: View {
     // MARK: - Barcode camera
 
     private var barcodeCameraView: some View {
-        BarcodeScannerView(
-            onBarcodeScanned: { barcode in
-                scanMode = nil
-                Task { await fetchProduct(barcode: barcode) }
-            },
-            onCancel: { scanMode = nil }
-        )
-        .ignoresSafeArea()
+        CameraAccessView(t: t, onCancel: { scanMode = nil }) {
+            BarcodeScannerView(
+                labels: t,
+                onBarcodeScanned: { barcode in
+                    scanMode = nil
+                    Task { await fetchProduct(barcode: barcode) }
+                },
+                onCancel: { scanMode = nil }
+            )
+        }
     }
 
     // MARK: - Loading
@@ -238,24 +237,42 @@ struct ScannerView: View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 48))
-                .foregroundStyle(.red)
+                .foregroundStyle(.orange)
+                .accessibilityHidden(true)
 
             Text(message)
-                .foregroundStyle(.red)
+                .font(.title2.bold())
                 .multilineTextAlignment(.center)
+
+            if let errorDetail {
+                Text(errorDetail)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+
+            Button {
+                startOCR()
+            } label: {
+                Label(t.ocrBtn, systemImage: "doc.text.viewfinder")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
 
             Button {
                 scanMode = .barcode
                 error = nil
+                errorDetail = nil
             } label: {
                 Label(t.scanAgain, systemImage: "barcode.viewfinder")
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
+            .controlSize(.large)
 
             Button(t.backHome) {
                 resetState()
             }
-            .buttonStyle(.bordered)
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -279,6 +296,7 @@ struct ScannerView: View {
                         .background(Color(.systemGray5))
                         .clipShape(Circle())
                 }
+                .accessibilityLabel(t.close)
             }
             .padding(.top, 8)
 
@@ -321,9 +339,12 @@ struct ScannerView: View {
     private func productResultView(_ product: OFFProduct) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                // The answer first, in large type
+                verdictView(product)
+
                 Text(product.displayName.isEmpty ? t.unknownProduct : product.displayName)
-                    .font(.title2)
-                    .fontWeight(.bold)
+                    .font(.title3)
+                    .fontWeight(.semibold)
 
                 // A failed label photo keeps the product on screen, so show the reason here
                 if let error {
@@ -331,9 +352,6 @@ struct ScannerView: View {
                         .font(.subheadline)
                         .foregroundStyle(.red)
                 }
-
-                // Detection banner
-                detectionBannerView
 
                 // Ingredients
                 VStack(alignment: .leading, spacing: 6) {
@@ -423,117 +441,33 @@ struct ScannerView: View {
         .background(Color(.systemGroupedBackground))
     }
 
-    @ViewBuilder
-    private var detectionBannerView: some View {
-        if let results = detectionResults {
-            if results.isEmpty {
-                if ingredientsUnavailable {
-                    EmptyView()
-                } else {
-                    // Safe banner
-                    HStack {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(t.safe)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(Color(.systemGreen))
-                            Text(t.safeAdvice)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.green.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                }
-            } else {
-                // Danger banner
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(results) { result in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(result.profileName)
-                                .font(.subheadline)
-                                .fontWeight(.bold)
+    // MARK: - Verdict
 
-                            if !result.detectedAllergies.isEmpty {
-                                alertRow(icon: "⛔️", label: t.alertAllergies,
-                                         items: result.detectedAllergies, color: .red)
-                            }
-                            if !result.detectedIntolerances.isEmpty {
-                                alertRow(icon: "⚠️", label: t.alertIntolerances,
-                                         items: result.detectedIntolerances, color: .orange)
-                            }
-                            if !result.aiOnlyAllergies.isEmpty {
-                                alertRow(icon: "⛔️", label: t.alertAIAllergies,
-                                         items: result.aiOnlyAllergies, color: .red)
-                            }
-                            if !result.aiOnlyIntolerances.isEmpty {
-                                alertRow(icon: "⚠️", label: t.alertAIIntolerances,
-                                         items: result.aiOnlyIntolerances, color: .orange)
-                            }
-                        }
-                    }
-                }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.red.opacity(0.1))
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-            }
-        } else if !profileStore.activeProfiles.isEmpty, product != nil {
-            // Compute detection for barcode results
-            let computed = detectAllProfiles(
-                profileStore.activeProfiles,
-                ingredientsText: product?.ingredientsText,
-                allergenTags: product?.allergensTags
-            )
-            let isSafe = computed.isEmpty
-
-            if isSafe {
-                if ingredientsUnavailable {
-                    EmptyView()
-                        .onAppear { detectionResults = computed }
-                } else {
-                    HStack {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(t.safe)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(Color(.systemGreen))
-                            Text(t.safeAdvice)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.green.opacity(0.1))
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .onAppear { detectionResults = computed }
-                }
-            } else {
-                Color.clear.onAppear { detectionResults = computed }
-            }
-        }
+    private func detect(_ product: OFFProduct) -> [DetectionResult] {
+        detectAllProfiles(
+            profileStore.activeProfiles,
+            ingredientsText: product.ingredientsText,
+            allergenTags: product.allergensTags,
+            tracesTags: product.tracesTags)
     }
 
-    private func alertRow(icon: String, label: String, items: [String], color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Text(icon)
-                    .font(.caption)
-                Text(label)
-                    .font(.caption)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(color)
-            }
+    private func verdict(for product: OFFProduct?, results: [DetectionResult]? = nil) -> Verdict {
+        guard let product else { return .noIngredients }
+        return Verdict(results: results ?? detect(product),
+                       hasProfiles: !profileStore.activeProfiles.isEmpty,
+                       hasIngredients: hasIngredients(product.ingredientsText))
+    }
 
-            Text(items.joined(separator: ", "))
-                .font(.caption)
-                .padding(.leading, 8)
-        }
+    private func verdictView(_ product: OFFProduct) -> some View {
+        let results = detectionResults ?? detect(product)
+        return VerdictView(
+            verdict: verdict(for: product, results: results),
+            results: results,
+            profiles: profileStore.activeProfiles,
+            ingredientsText: product.ingredientsText ?? "",
+            t: t,
+            onOpenProfiles: onOpenProfiles,
+            onPhotograph: supplementWithOCR)
     }
 
     // MARK: - Unified detection (keywords + AI additive)
@@ -545,6 +479,7 @@ struct ScannerView: View {
     private func runDetection(
         ingredientsText: String?,
         allergenTags: [String]?,
+        tracesTags: [String]? = nil,
         barcode: String? = nil
     ) async -> [DetectionResult] {
         let profiles = profileStore.activeProfiles
@@ -552,11 +487,12 @@ struct ScannerView: View {
 
         // Always run keyword detection first (reliable synonym matching + compound neutralization)
         let keywordResults = detectAllProfiles(
-            profiles, ingredientsText: ingredientsText, allergenTags: allergenTags)
+            profiles, ingredientsText: ingredientsText, allergenTags: allergenTags, tracesTags: tracesTags)
 
         let provider = await OnDeviceAIService.getProvider()
         aiProvider = provider
-        let text = ingredientsText ?? ""
+        // "May contain" statements are handled by the keywords only
+        let text = splitTraces(ingredientsText ?? "").ingredients
 
         if provider == .apple && !text.isEmpty {
             // AI adds context-aware findings on top of keyword results
@@ -579,6 +515,7 @@ struct ScannerView: View {
     private func fetchProduct(barcode: String) async {
         isLoading = true
         error = nil
+        errorDetail = nil
         product = nil
         ocrText = nil
         detectionResults = nil
@@ -593,20 +530,25 @@ struct ScannerView: View {
             detectionResults = await runDetection(
                 ingredientsText: fetched.ingredientsText,
                 allergenTags: fetched.allergensTags,
+                tracesTags: fetched.tracesTags,
                 barcode: barcode)
 
             // Show modal if no ingredients available and no allergens detected
-            let noIngredients = (fetched.ingredientsText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            if noIngredients && (detectionResults ?? []).isEmpty {
+            if !hasIngredients(fetched.ingredientsText) && !profileStore.activeProfiles.isEmpty && (detectionResults ?? []).isEmpty {
                 showNoIngredientsModal = true
             }
         } catch let offError as OpenFoodFactsError {
             switch offError {
-            case .notFound: self.error = t.notFound
-            default: self.error = t.networkError
+            case .notFound:
+                self.error = t.notFoundTitle
+                errorDetail = t.notFoundSubtitle
+            default:
+                self.error = t.networkErrorTitle
+                errorDetail = t.networkErrorSubtitle
             }
         } catch {
-            self.error = t.networkError
+            self.error = t.networkErrorTitle
+            errorDetail = t.networkErrorSubtitle
         }
 
         isLoading = false
@@ -620,6 +562,7 @@ struct ScannerView: View {
         isLoading = true
         scanMode = .ocr
         error = nil
+        errorDetail = nil
         product = nil
         ocrText = nil
         detectionResults = nil
@@ -642,6 +585,7 @@ struct ScannerView: View {
                     ingredientsText = extracted
                 }
             }
+            ingredientsText = addingTraceStatements(to: ingredientsText, from: rawText)
 
             // Step 3: Run detection (keywords first, AI additive)
             detectionResults = await runDetection(ingredientsText: ingredientsText, allergenTags: nil)
@@ -672,13 +616,9 @@ struct ScannerView: View {
         error = nil
         // Keyword results immediately (reliable), then AI adds on top
         if let pd = scan.productData {
-            detectionResults = detectAllProfiles(
-                profileStore.activeProfiles,
-                ingredientsText: pd.ingredientsText,
-                allergenTags: pd.allergensTags)
+            detectionResults = detect(pd)
 
-            let noIngredients = (pd.ingredientsText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            if noIngredients && (detectionResults ?? []).isEmpty {
+            if !hasIngredients(pd.ingredientsText) && !profileStore.activeProfiles.isEmpty && (detectionResults ?? []).isEmpty {
                 showNoIngredientsModal = true
             }
         } else {
@@ -692,6 +632,7 @@ struct ScannerView: View {
         ocrText = nil
         detectionResults = nil
         error = nil
+        errorDetail = nil
         isLoading = false
         pickedImage = nil
         supplementingProduct = nil
@@ -727,18 +668,21 @@ struct ScannerView: View {
                     ingredientsText = extracted
                 }
             }
+            ingredientsText = addingTraceStatements(to: ingredientsText, from: rawText)
 
             // Merge OCR ingredients into the original barcode product
             let merged = OFFProduct(
                 productName: original.productName,
                 productNameFr: original.productNameFr,
                 ingredientsText: ingredientsText,
-                allergensTags: original.allergensTags
+                allergensTags: original.allergensTags,
+                tracesTags: original.tracesTags
             )
             product = merged
 
             // Run detection (AI primary, keyword fallback)
-            detectionResults = await runDetection(ingredientsText: ingredientsText, allergenTags: merged.allergensTags)
+            detectionResults = await runDetection(
+                ingredientsText: ingredientsText, allergenTags: merged.allergensTags, tracesTags: merged.tracesTags)
 
             // Update scan history with merged product
             if let barcode = currentBarcode {
@@ -757,21 +701,6 @@ struct ScannerView: View {
     }
 
     // MARK: - Helpers
-
-    private var ingredientsUnavailable: Bool {
-        guard let product else { return false }
-        return (product.ingredientsText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    private func scanDetectionSummary(for product: OFFProduct?) -> (allergies: Int, intolerances: Int) {
-        guard let product else { return (0, 0) }
-        let results = detectAllProfiles(profileStore.activeProfiles,
-                                         ingredientsText: product.ingredientsText,
-                                         allergenTags: product.allergensTags)
-        let allergies = results.filter { !$0.detectedAllergies.isEmpty || !$0.aiOnlyAllergies.isEmpty }.count
-        let intolerances = results.filter { !$0.detectedIntolerances.isEmpty || !$0.aiOnlyIntolerances.isEmpty }.count
-        return (allergies, intolerances)
-    }
 
     private func tagMatchType(_ tag: String) -> TagMatch {
         for profile in profileStore.activeProfiles {
@@ -792,29 +721,31 @@ struct ScannerView: View {
 
         struct HighlightRange {
             let range: Range<String.Index>
-            let isAllergy: Bool
+            let color: Color
         }
         var highlights: [HighlightRange] = []
 
-        func add(_ ranges: [Range<String.Index>], isAllergy: Bool) {
+        func add(_ ranges: [Range<String.Index>], color: Color) {
             // Longer names first, to avoid partial highlights
             for range in ranges.sorted(by: { text[$0].count > text[$1].count })
             where !highlights.contains(where: { $0.range.overlaps(range) }) {
-                highlights.append(HighlightRange(range: range, isAllergy: isAllergy))
+                highlights.append(HighlightRange(range: range, color: color))
             }
         }
 
-        func ranges(_ entries: (DetectionResult) -> [String]) -> [Range<String.Index>] {
-            results.flatMap { result -> [Range<String.Index>] in
-                guard let profile = profileStore.activeProfiles.first(where: { $0.name == result.profileName })
-                else { return [] }
-                return entries(result).flatMap { termRanges(for: $0, profile: profile, in: text) }
+        var contained: [Range<String.Index>] = []
+        var traces: [Range<String.Index>] = []
+        for result in results {
+            guard let profile = profileStore.activeProfiles.first(where: { $0.id == result.profileId }) else { continue }
+            for entry in result.contained {
+                let found = evidence(for: entry, profile: profile, in: text)
+                contained += found.contained
+                if profile.alertTraces { traces += found.traces }
             }
+            for entry in result.traces { traces += evidence(for: entry, profile: profile, in: text).traces }
         }
-
-        // Allergies take priority over intolerances
-        add(ranges { $0.detectedAllergies + $0.aiOnlyAllergies }, isAllergy: true)
-        add(ranges { $0.detectedIntolerances + $0.aiOnlyIntolerances }, isAllergy: false)
+        add(contained, color: Verdict.containsColor)
+        add(traces, color: Verdict.checkColor)
 
         highlights.sort { $0.range.lowerBound < $1.range.lowerBound }
 
@@ -827,7 +758,8 @@ struct ScannerView: View {
                 attributed.append(AttributedString(text[current..<h.range.lowerBound]))
             }
             var segment = AttributedString(text[h.range])
-            segment.foregroundColor = h.isAllergy ? .red : .orange
+            segment.foregroundColor = .white
+            segment.backgroundColor = h.color
             segment.font = .subheadline.bold()
             attributed.append(segment)
             current = h.range.upperBound
@@ -914,6 +846,7 @@ struct OCRPhotoSection: View {
 // MARK: - Photo Capture (custom AVCaptureSession camera — rear only, full screen)
 
 struct PhotoCaptureView: UIViewControllerRepresentable {
+    let labels: Labels
     let onPhotoCaptured: (UIImage) -> Void
     let onCancel: () -> Void
 
@@ -921,6 +854,7 @@ struct PhotoCaptureView: UIViewControllerRepresentable {
         let vc = PhotoCaptureViewController()
         vc.onPhotoCaptured = onPhotoCaptured
         vc.onCancel = onCancel
+        vc.labels = labels
         return vc
     }
 
@@ -930,6 +864,7 @@ struct PhotoCaptureView: UIViewControllerRepresentable {
 class PhotoCaptureViewController: UIViewController {
     var onPhotoCaptured: ((UIImage) -> Void)?
     var onCancel: (() -> Void)?
+    var labels = Labels(lang: .fr)
 
     private let captureSession = AVCaptureSession()
     private var previewLayer: AVCaptureVideoPreviewLayer!
@@ -988,6 +923,7 @@ class PhotoCaptureViewController: UIViewController {
         shutterBtn.layer.cornerRadius = 36
         shutterBtn.layer.borderWidth = 4
         shutterBtn.layer.borderColor = UIColor.white.withAlphaComponent(0.4).cgColor
+        shutterBtn.accessibilityLabel = labels.takePhoto
         shutterBtn.addTarget(self, action: #selector(shutterTapped), for: .touchUpInside)
         view.addSubview(shutterBtn)
 
@@ -1000,6 +936,7 @@ class PhotoCaptureViewController: UIViewController {
         cancelBtn.layer.borderColor = UIColor.white.withAlphaComponent(0.4).cgColor
         cancelBtn.setImage(UIImage(systemName: "xmark", withConfiguration: btnConfig), for: .normal)
         cancelBtn.tintColor = .white
+        cancelBtn.accessibilityLabel = labels.cancel
         cancelBtn.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
         view.addSubview(cancelBtn)
 
@@ -1012,6 +949,8 @@ class PhotoCaptureViewController: UIViewController {
         flashButton.layer.borderColor = UIColor.white.withAlphaComponent(0.4).cgColor
         flashButton.setImage(UIImage(systemName: "bolt.slash.fill", withConfiguration: btnConfig), for: .normal)
         flashButton.tintColor = .white
+        flashButton.accessibilityLabel = labels.flash
+        flashButton.accessibilityValue = labels.onOff(false)
         flashButton.addTarget(self, action: #selector(flashTapped), for: .touchUpInside)
         view.addSubview(flashButton)
         self.flashBtn = flashButton
@@ -1051,6 +990,7 @@ class PhotoCaptureViewController: UIViewController {
         let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         flashBtn?.setImage(UIImage(systemName: iconName, withConfiguration: config), for: .normal)
         flashBtn?.tintColor = torchOn ? .yellow : .white
+        flashBtn?.accessibilityValue = labels.onOff(torchOn)
     }
 
     private func setTorch(on: Bool) {

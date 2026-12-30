@@ -27,6 +27,9 @@ struct ContentView: View {
     let profileStore: ProfileStore
     @Binding var lang: AppLanguage
 
+    private enum AppTab { case scanner, profiles }
+    @State private var tab = AppTab.scanner
+
     private var t: Labels { Labels(lang: lang) }
 
     var body: some View {
@@ -34,16 +37,18 @@ struct ContentView: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            TabView {
-                ScannerView(profileStore: profileStore, lang: lang)
+            TabView(selection: $tab) {
+                ScannerView(profileStore: profileStore, lang: lang, onOpenProfiles: { tab = .profiles })
                     .tabItem {
                         Label(t.scannerTab, systemImage: "camera")
                     }
+                    .tag(AppTab.scanner)
 
                 ProfilesView(profileStore: profileStore, lang: $lang)
                     .tabItem {
                         Label(t.profilesTab, systemImage: "person.2")
                     }
+                    .tag(AppTab.profiles)
             }
         }
     }

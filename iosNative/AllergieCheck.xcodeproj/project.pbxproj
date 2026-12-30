@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		073E3A0B5F94EAE8B71AFBF8 /* AllergenCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608438A7BF0A9CEB53EE4B2C /* AllergenCatalogTests.swift */; };
 		12A7318D2EABDAE65822FFE7 /* ScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C27EE03EFCFC2C60C57B81DB /* ScannerView.swift */; };
+		A1E4C0DE084000000000F001 /* VerdictView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1E4C0DE084000000000F002 /* VerdictView.swift */; };
 		1DEED9CAC4710B8B4B16AA4A /* AllergenCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */; };
 		20B2C00520FA179538815FB7 /* FoodNamesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 644F24B5C3EBCA0DE402025C /* FoodNamesTests.swift */; };
 		3F9E1656269CDDC2ABE9D67D /* BarcodeScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F21425E7F1A8E46329D7EC75 /* BarcodeScannerView.swift */; };
@@ -62,6 +63,7 @@
 		B7C4E91D72A8D6647C04C6F5 /* AllergenCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AllergenCatalog.swift; sourceTree = "<group>"; };
 		BCD2131272AD6946B857E3AD /* FoodNames.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoodNames.swift; sourceTree = "<group>"; };
 		C27EE03EFCFC2C60C57B81DB /* ScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScannerView.swift; sourceTree = "<group>"; };
+		A1E4C0DE084000000000F002 /* VerdictView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerdictView.swift; sourceTree = "<group>"; };
 		CD04674B2FD9FFB5000782A1 /* SynonymService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SynonymService.swift; sourceTree = "<group>"; };
 		CDE03ECB2F8552BA00734AA9 /* AllergieCheck.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AllergieCheck.entitlements; sourceTree = "<group>"; };
 		F21425E7F1A8E46329D7EC75 /* BarcodeScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerView.swift; sourceTree = "<group>"; };
@@ -188,6 +190,7 @@
 			children = (
 				F21425E7F1A8E46329D7EC75 /* BarcodeScannerView.swift */,
 				C27EE03EFCFC2C60C57B81DB /* ScannerView.swift */,
+				A1E4C0DE084000000000F002 /* VerdictView.swift */,
 			);
 			path = Scanner;
 			sourceTree = "<group>";
@@ -295,6 +298,7 @@
 				AE42D006EC0B2209091759F7 /* ProfilesView.swift in Sources */,
 				D0D1ACF9EA5A533ABE446362 /* ScanHistoryStore.swift in Sources */,
 				12A7318D2EABDAE65822FFE7 /* ScannerView.swift in Sources */,
+				A1E4C0DE084000000000F001 /* VerdictView.swift in Sources */,
 				CD04674C2FD9FFB5000782A1 /* SynonymService.swift in Sources */,
 				1DEED9CAC4710B8B4B16AA4A /* AllergenCatalog.swift in Sources */,
 				A80FA62D9781D7B3F5C5C724 /* FoodNames.swift in Sources */,
@@ -340,7 +344,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.8.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -525,7 +529,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.8.0;
+				MARKETING_VERSION = 0.8.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

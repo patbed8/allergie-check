@@ -285,6 +285,16 @@ struct ProfileDetailView: View {
             } header: {
                 Text(t.intolerances)
             }
+
+            // "May contain" statements
+            Section {
+                Toggle(t.tracesToggle, isOn: Binding(
+                    get: { liveProfile.alertTraces },
+                    set: { profileStore.setAlertTraces($0, profileId: profile.id) }
+                ))
+            } footer: {
+                Text(t.tracesNote)
+            }
         }
         .sheet(item: $selectedAllergen) { allergen in
             SynonymsSheet(allergen: allergen, profile: liveProfile, profileStore: profileStore, lang: lang)

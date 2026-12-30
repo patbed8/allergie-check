@@ -194,6 +194,127 @@ func neutralizeCompounds(_ text: String) -> String {
     misleadingCompounds.reduce(text) { replace($1.pattern, in: $0, with: $1.template) }
 }
 
+// MARK: - "May contain" statements
+
+/// Normalized copy of a text, with the original position of each of its characters.
+private struct PositionedText {
+    private(set) var text = ""
+    private(set) var positions: [Range<String.Index>] = []
+
+    init(_ original: String) {
+        for index in original.indices {
+            let piece = normalizeText(String(original[index]))
+            text += piece
+            positions += Array(repeating: index..<original.index(after: index), count: piece.count)
+        }
+    }
+
+    /// Where a pattern is, in number of characters.
+    func offsets(_ pattern: String) -> [Range<Int>] {
+        var found: [Range<Int>] = []
+        var start = text.startIndex
+        while start < text.endIndex,
+              let range = text.range(of: pattern, options: .regularExpression, range: start..<text.endIndex),
+              !range.isEmpty {
+            found.append(text.distance(from: text.startIndex, to: range.lowerBound)
+                ..< text.distance(from: text.startIndex, to: range.upperBound))
+            start = range.upperBound
+        }
+        return found
+    }
+
+    /// The same place in the original text.
+    func original(_ range: Range<Int>) -> Range<String.Index>? {
+        guard !range.isEmpty, range.upperBound <= positions.count else { return nil }
+        return positions[range.lowerBound].lowerBound..<positions[range.upperBound - 1].upperBound
+    }
+}
+
+/// Start of a statement about possible contact, in normalized text.
+private let traceStart: String = {
+    let places = "usine|etablissement|installations?|atelier|equipements?|lignes?|chaines?|facility|facilities|plant|equipment|lines?"
+    return #"\b(?:peu(?:t|vent)\s+(?:aussi\s+|egalement\s+)?contenir|may\s+(?:also\s+)?contain"#
+        + #"|(?<!sans )(?<!pas de )(?<!aucune )(?<!free of )(?<!free from )(?<!no )(?<!without )traces?\s+(?:de\s|d'|of\s)"#
+        + #"|(?:fabrique|produit|prepare|transforme|emballe|conditionne)e?s?\s+(?:dans|sur)\s+(?:[a-z'-]+\s+){0,3}(?:"# + places + #")\b"#
+        + #"|(?:made|manufactured|produced|prepared|processed|packaged|packed)\s+(?:in|on)\s+(?:[a-z'-]+\s+){0,3}(?:"# + places + #")\b)"#
+}()
+
+/// Another part of the label starts here.
+private let traceEnd = #"(?<!qui )(?<!that )\b(?:ingredients?\s*[:/(]|contient\b|contains\b|valeurs?\s+nutritives?\b|nutrition\s+facts\b"#
+    + #"|meilleur\s+avant\b|best\s+before\b|conserver\b|store\s+in\b|keep\s+(?:refrigerated|frozen|in)\b|produit\s+du\b|product\s+of\b)"#
+
+/// Where the "may contain" statements are in a text.
+/// In doubt a statement ends early: what follows then counts as an ingredient, the stronger alert.
+func traceStatements(in text: String) -> [Range<String.Index>] {
+    guard normalizeText(text).range(of: traceStart, options: .regularExpression) != nil else { return [] }
+    let positioned = PositionedText(text)
+    let starts = positioned.offsets(traceStart)
+    let characters = Array(positioned.text)
+    let nextParts = positioned.offsets(traceEnd).map(\.lowerBound)
+    var statements: [Range<String.Index>] = []
+    var covered = 0
+
+    for start in starts where start.lowerBound >= covered {
+        let limit = nextParts.first { $0 >= start.upperBound } ?? characters.count
+        // Inside a list ("sucre, peut contenir des noix, lait"), a comma can go back to the ingredients
+        let insideList = characters[..<start.lowerBound].last { !$0.isWhitespace } == ","
+        var end = start.upperBound
+        var depth = 0
+        scan: while end < limit {
+            let next: Character = end + 1 < characters.count ? characters[end + 1] : " "
+            switch characters[end] {
+            case "(", "[":
+                depth += 1
+            case ")", "]":
+                if depth == 0 { break scan }
+                depth -= 1
+            case ".", ";", "!":
+                if next.isWhitespace { break scan }
+            case "\n":
+                let previous = characters[..<end].last { !$0.isWhitespace }
+                if previous != "," && previous != ":" { break scan }
+            case "," where insideList && depth == 0:
+                let rest = String(characters[(end + 1)...].prefix(8))
+                if rest.range(of: #"^\s*(?:de |des |du |d'|et |ou |and |or )"#, options: .regularExpression) == nil { break scan }
+            default:
+                break
+            }
+            end += 1
+        }
+        covered = end
+        if let range = positioned.original(start.lowerBound..<end) { statements.append(range) }
+    }
+    return statements
+}
+
+/// Separates what a product contains from what it may contain.
+func splitTraces(_ text: String) -> (ingredients: String, traces: String) {
+    let statements = traceStatements(in: text)
+    guard !statements.isEmpty else { return (text, "") }
+    var ingredients = ""
+    var current = text.startIndex
+    for range in statements {
+        ingredients += text[current..<range.lowerBound] + ". "
+        current = range.upperBound
+    }
+    ingredients += text[current...]
+    return (ingredients, statements.map { String(text[$0]) }.joined(separator: ". "))
+}
+
+/// False when a text has no ingredient: empty, or only a "may contain" statement.
+func hasIngredients(_ text: String?) -> Bool {
+    splitTraces(text ?? "").ingredients.contains { $0.isLetter }
+}
+
+/// The ingredients read on a photo leave out the "may contain" statements: add them back.
+func addingTraceStatements(to ingredients: String, from label: String) -> String {
+    traceStatements(in: label).reduce(ingredients) { result, range in
+        // A photo can lose the final period: keep a reasonable length
+        let statement = label[range].prefix(250).trimmingCharacters(in: .whitespacesAndNewlines)
+        return normalizeText(result).contains(normalizeText(statement)) ? result : result + "\n" + statement + "."
+    }
+}
+
 // MARK: - Detection
 
 /// Remove other foods whose name contains one of the entry's terms ("pomme de cajou" for "pomme").
@@ -218,12 +339,17 @@ func ingredientsContain(_ entry: String, profile: Profile, text: String) -> Bool
     }
 }
 
+/// "en:sesame-seeds" as "sesame seeds"
+private func tagName(_ tag: String) -> String {
+    normalizeText(tag)
+        .replacingOccurrences(of: #"^[a-z]{2}:"#, with: "", options: .regularExpression)
+        .replacingOccurrences(of: "-", with: " ")
+}
+
 /// True if an Open Food Facts tag ("en:sesame-seeds") matches this profile entry.
 /// - Parameter includeParent: for a single food ("amande"), also match its broader family ("nuts").
 func tagMatches(_ tag: String, entry: String, profile: Profile, includeParent: Bool = false) -> Bool {
-    let name = normalizeText(tag)
-        .replacingOccurrences(of: #"^[a-z]{2}:"#, with: "", options: .regularExpression)
-        .replacingOccurrences(of: "-", with: " ")
+    let name = tagName(tag)
     var terms = profile.searchTerms(for: entry)
     if includeParent { terms += AllergenCatalog.parentLabelTerms(for: entry) }
     return terms.contains { containsTerm($0, in: name) }
@@ -231,33 +357,14 @@ func tagMatches(_ tag: String, entry: String, profile: Profile, includeParent: B
 
 /// Where the terms of an entry are in a text, to highlight them.
 /// Skips the names that detection ignores ("pommes de terre" for "pomme").
-func termRanges(for entry: String, profile: Profile, in text: String) -> [Range<String.Index>] {
-    // Normalized copy, with the original position of each of its characters
-    var normalized = ""
-    var positions: [Range<String.Index>] = []
-    for index in text.indices {
-        let piece = normalizeText(String(text[index]))
-        normalized += piece
-        positions += Array(repeating: index..<text.index(after: index), count: piece.count)
-    }
-
-    func offsets(_ pattern: String) -> [Range<Int>] {
-        var found: [Range<Int>] = []
-        var start = normalized.startIndex
-        while start < normalized.endIndex,
-              let range = normalized.range(of: pattern, options: .regularExpression, range: start..<normalized.endIndex),
-              !range.isEmpty {
-            found.append(normalized.distance(from: normalized.startIndex, to: range.lowerBound)
-                ..< normalized.distance(from: normalized.startIndex, to: range.upperBound))
-            start = range.upperBound
-        }
-        return found
-    }
-
+func termRanges(for entry: String, profile: Profile, in text: String,
+                extraTerms: [String] = []) -> [Range<String.Index>] {
+    let positioned = PositionedText(text)
+    let offsets = positioned.offsets
     let otherFoods = AllergenCatalog.family(for: entry) == nil ? FoodNames.entry(for: entry)?.otherFoods ?? [] : []
     let ignored = otherFoods.compactMap(otherFoodPattern).flatMap(offsets)
     let compounds = misleadingCompounds.flatMap { offsets($0.pattern) }
-    let characters = Array(normalized)
+    let characters = Array(positioned.text)
 
     func ranges(_ terms: [String], filtered: Bool) -> [Range<Int>] {
         terms.flatMap { term -> [Range<Int>] in
@@ -273,10 +380,9 @@ func termRanges(for entry: String, profile: Profile, in text: String) -> [Range<
         }
     }
 
-    var found = (ranges(profile.baseSearchTerms(for: entry), filtered: true)
+    var found = (ranges(profile.baseSearchTerms(for: entry) + extraTerms, filtered: true)
         + ranges(profile.customTerms(for: entry), filtered: false))
-        .filter { $0.upperBound <= positions.count }
-        .map { positions[$0.lowerBound].lowerBound..<positions[$0.upperBound - 1].upperBound }
+        .compactMap(positioned.original)
     if profile.baseSearchTerms(for: entry).contains(where: isTea) {
         var start = text.startIndex
         while let range = text.range(of: teaPattern, options: [.regularExpression, .caseInsensitive],
@@ -288,12 +394,68 @@ func termRanges(for entry: String, profile: Profile, in text: String) -> [Range<
     return found
 }
 
+/// The words of a label that explain an alert.
+struct Evidence {
+    var contained: [Range<String.Index>] = []
+    var traces: [Range<String.Index>] = []
+}
+
+func evidence(for entry: String, profile: Profile, in text: String) -> Evidence {
+    let statements = traceStatements(in: text)
+    let separators: Set<Character> = [",", ";", ".", ":", "(", ")", "[", "]"]
+
+    /// "sans noix" is not a reason for an alert
+    func isClaim(_ range: Range<String.Index>) -> Bool {
+        let start = text[..<range.lowerBound].lastIndex(where: separators.contains).map { text.index(after: $0) } ?? text.startIndex
+        let end = text[range.upperBound...].firstIndex(where: separators.contains) ?? text.endIndex
+        let cleaned = removeFreeOfClaims(normalizeText(String(text[start..<end])), for: entry)
+        return !cleaned.contains(normalizeText(String(text[range])))
+    }
+
+    func inStatement(_ range: Range<String.Index>) -> Bool { statements.contains { $0.overlaps(range) } }
+
+    var result = Evidence()
+    result.contained = termRanges(for: entry, profile: profile, in: text).filter { !inStatement($0) && !isClaim($0) }
+    if !statements.isEmpty {
+        result.traces = termRanges(for: entry, profile: profile, in: text,
+                                   extraTerms: AllergenCatalog.parentGenericTerms(for: entry))
+            .filter { inStatement($0) && !isClaim($0) }
+    }
+    return result
+}
+
+/// The words themselves, without repetition and in the order of the label.
+/// A word inside a longer name is left out.
+func evidenceWords(_ ranges: [Range<String.Index>], in text: String) -> [String] {
+    var seen = Set<String>()
+    return ranges
+        .filter { range in
+            !ranges.contains { $0 != range && $0.lowerBound <= range.lowerBound && $0.upperBound >= range.upperBound }
+        }
+        .sorted { $0.lowerBound < $1.lowerBound }
+        .map { text[$0].split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased() }
+        .filter { seen.insert(normalizeText($0)).inserted }
+}
+
+/// True if a "may contain" statement concerns this profile entry.
+private func tracesContain(_ entry: String, profile: Profile, text: String, tags: [String]) -> Bool {
+    if ingredientsContain(entry, profile: profile, text: text) { return true }
+    let general = AllergenCatalog.parentGenericTerms(for: entry)
+    let cleaned = neutralizeCompounds(removeFreeOfClaims(normalizeText(text), for: entry))
+    if general.contains(where: { containsTerm($0, in: cleaned) }) { return true }
+    return tags.contains { tag in
+        tagMatches(tag, entry: entry, profile: profile) || general.contains { containsTerm($0, in: tagName(tag)) }
+    }
+}
+
 /// Run detection across all profiles. Returns only profiles with at least one detection.
-func detectAllProfiles(_ profiles: [Profile], ingredientsText: String?, allergenTags: [String]?) -> [DetectionResult] {
-    let text = ingredientsText ?? ""
+/// "May contain" statements are reported apart, as traces, unless the profile turned them off.
+func detectAllProfiles(_ profiles: [Profile], ingredientsText: String?, allergenTags: [String]?,
+                       tracesTags: [String]? = nil) -> [DetectionResult] {
+    let (text, traces) = splitTraces(ingredientsText ?? "")
     let tags = allergenTags ?? []
     // Without ingredients, the tags are all we have: stay on the safe side.
-    let noIngredients = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    let noIngredients = !text.contains { $0.isLetter }
 
     return profiles.compactMap { profile in
         func detected(_ entries: [String]) -> [String] {
@@ -302,14 +464,23 @@ func detectAllProfiles(_ profiles: [Profile], ingredientsText: String?, allergen
                     || tags.contains { tagMatches($0, entry: entry, profile: profile, includeParent: noIngredients) }
             }
         }
+        func possible(_ entries: [String], except found: [String]) -> [String] {
+            guard profile.alertTraces else { return [] }
+            return entries.filter { entry in
+                !found.contains(entry) && tracesContain(entry, profile: profile, text: traces, tags: tracesTags ?? [])
+            }
+        }
         let allergies = detected(profile.allergies)
         let intolerances = detected(profile.intolerances)
-        guard !allergies.isEmpty || !intolerances.isEmpty else { return nil }
-        return DetectionResult(
+        let result = DetectionResult(
+            profileId: profile.id,
             profileName: profile.name,
             detectedAllergies: allergies,
-            detectedIntolerances: intolerances
+            detectedIntolerances: intolerances,
+            traceAllergies: possible(profile.allergies, except: allergies),
+            traceIntolerances: possible(profile.intolerances, except: intolerances)
         )
+        return result.hasDetections ? result : nil
     }
 }
 
@@ -340,24 +511,28 @@ func mergeWithAIFindings(
     profiles: [Profile],
     ingredientsText: String
 ) -> [DetectionResult] {
+    // A "may contain" statement must not confirm an ingredient
+    let ingredients = splitTraces(ingredientsText).ingredients
     let found = aiDetected.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
 
     return profiles.compactMap { profile in
         // Two profiles may share a name: the entries must match too
         var result = keywordResults.first {
-            $0.profileName == profile.name
+            ($0.profileId.isEmpty || $0.profileId == profile.id) && $0.profileName == profile.name
                 && Set($0.detectedAllergies).isSubset(of: profile.allergies)
                 && Set($0.detectedIntolerances).isSubset(of: profile.intolerances)
         }
-            ?? DetectionResult(profileName: profile.name, detectedAllergies: [], detectedIntolerances: [])
+            ?? DetectionResult(profileId: profile.id, profileName: profile.name, detectedAllergies: [], detectedIntolerances: [])
         func added(_ entries: [String], _ caught: [String]) -> [String] {
             entries.filter { entry in
                 !caught.contains(entry) && found.contains { isSameEntry($0, entry) }
-                    && textConfirms(entry, profile: profile, text: ingredientsText)
+                    && textConfirms(entry, profile: profile, text: ingredients)
             }
         }
         result.aiOnlyAllergies = added(profile.allergies, result.detectedAllergies)
         result.aiOnlyIntolerances = added(profile.intolerances, result.detectedIntolerances)
+        result.traceAllergies.removeAll(where: result.aiOnlyAllergies.contains)
+        result.traceIntolerances.removeAll(where: result.aiOnlyIntolerances.contains)
         return result.hasDetections ? result : nil
     }
 }

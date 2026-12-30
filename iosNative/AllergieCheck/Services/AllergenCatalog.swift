@@ -36,6 +36,14 @@ enum AllergenCatalog {
         return families.first { $0.id == parentId }?.labelTerms ?? []
     }
 
+    /// Terms that name the broader family itself ("noix", "gluten"), without the names of single foods.
+    /// "May contain nuts" concerns an almond allergy, "may contain walnuts" does not.
+    static func parentGenericTerms(for entry: String) -> [String] {
+        guard let parentId = family(for: entry)?.parentId else { return [] }
+        let single = Set(families.filter { $0.id != parentId }.flatMap(\.labelTerms).map(normalize))
+        return parentLabelTerms(for: entry).filter { !single.contains(normalize($0)) }
+    }
+
     /// Lowercase, no accents, "œ" as "oe", single spaces, no final "s" on each word.
     static func normalize(_ value: String) -> String {
         value.lowercased()

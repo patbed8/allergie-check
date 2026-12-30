@@ -18,10 +18,8 @@ struct Labels {
     var retry: String { lang == .fr ? "Réessayer" : "Try again" }
     var loading: String { lang == .fr ? "Analyse en cours…" : "Scanning..." }
     var ocrLoading: String { lang == .fr ? "Lecture de l'étiquette…" : "Reading label..." }
-    var notFound: String { lang == .fr ? "Produit introuvable." : "Product not found." }
     var notFoundTitle: String { lang == .fr ? "Produit introuvable" : "Product not found" }
     var notFoundSubtitle: String { lang == .fr ? "Ce produit n'existe pas dans la base de données. Vous pouvez photographier l'étiquette pour analyser les ingrédients." : "This product doesn't exist in the database. You can photograph the label to analyze ingredients." }
-    var networkError: String { lang == .fr ? "Erreur réseau. Vérifiez votre connexion." : "Network error. Check your connection." }
     var networkErrorTitle: String { lang == .fr ? "Erreur réseau" : "Network error" }
     var networkErrorSubtitle: String { lang == .fr ? "Impossible de joindre le serveur. Vérifiez votre connexion internet ou photographiez l'étiquette pour analyser les ingrédients hors ligne." : "Cannot reach the server. Check your internet connection or photograph the label to analyze ingredients offline." }
     var unknownProduct: String { lang == .fr ? "Produit sans nom" : "Unknown product" }
@@ -34,23 +32,37 @@ struct Labels {
     var ocrPhotoTitle: String { lang == .fr ? "Photo de l'étiquette" : "Label photo" }
     var unavailable: String { lang == .fr ? "Non disponible" : "Not available" }
     var none: String { lang == .fr ? "Aucun" : "None" }
-    var safe: String { lang == .fr ? "Aucun allergène détecté." : "No allergens detected." }
-    var safeAdvice: String { lang == .fr ? "Vérifiez toujours l'étiquette avant de consommer." : "Always check the label before eating." }
-    var alertAllergies: String { lang == .fr ? "Allergies détectées" : "Allergies detected" }
-    var alertIntolerances: String { lang == .fr ? "Intolérances détectées" : "Intolerances detected" }
-    var alertAIAllergies: String { lang == .fr ? "Allergies détectées (IA)" : "Allergies detected (AI)" }
-    var alertAIIntolerances: String { lang == .fr ? "Intolérances détectées (IA)" : "Intolerances detected (AI)" }
+    var scanAdvice: String { lang == .fr ? "Lisez toujours l'étiquette avant de consommer." : "Always read the label before eating." }
+    func verdictContains(_ names: String) -> String { lang == .fr ? "Contient : \(names)" : "Contains: \(names)" }
+    var verdictCheck: String { lang == .fr ? "À vérifier" : "Check the label" }
+    func mayContain(_ names: String) -> String { lang == .fr ? "Peut contenir : \(names)" : "May contain: \(names)" }
+    var verdictNothing: String { lang == .fr ? "Rien détecté" : "Nothing detected" }
+    func nothingFor(_ names: String) -> String { lang == .fr ? "Rien détecté pour : \(names)" : "Nothing detected for: \(names)" }
+    var verdictNoIngredients: String { lang == .fr ? "La liste d'ingrédients est absente de la fiche de ce produit." : "The ingredient list is missing from this product's record." }
+    var verdictNoProfile: String { lang == .fr ? "Qui surveiller ?" : "Who are we checking for?" }
+    var verdictNoProfileDetail: String { lang == .fr ? "Ce produit n'a pas été vérifié : aucun profil n'a d'allergie ou d'intolérance." : "This product was not checked: no profile has an allergy or intolerance." }
+    var openProfiles: String { lang == .fr ? "Remplir un profil" : "Set up a profile" }
+    func foundWords(_ words: [String]) -> String {
+        let list = words.map { lang == .fr ? "«\u{00A0}\($0)\u{00A0}»" : "“\($0)”" }.joined(separator: ", ")
+        return lang == .fr ? "Sur l'étiquette : \(list)" : "On the label: \(list)"
+    }
+    var foundInRecord: String { lang == .fr ? "Déclaré dans la fiche Open Food Facts" : "Declared in the Open Food Facts record" }
+    var foundByAI: String { lang == .fr ? "Repéré par l'IA" : "Found by AI" }
     var scanAgain: String { lang == .fr ? "Scanner à nouveau" : "Scan again" }
     var backHome: String { lang == .fr ? "Retour" : "Back" }
-    var permissionTitle: String { lang == .fr ? "Permission caméra requise" : "Camera permission required" }
-    var permissionMessage: String { lang == .fr ? "Allergie Check a besoin d'accès à votre caméra pour scanner les codes-barres." : "Allergie Check needs camera access to scan barcodes." }
-    var permissionBtn: String { lang == .fr ? "Autoriser la caméra" : "Allow camera" }
+    var permissionTitle: String { lang == .fr ? "Accès à la caméra refusé" : "Camera access denied" }
+    var permissionMessage: String { lang == .fr ? "Allergie Check utilise la caméra pour lire les codes-barres et les étiquettes. Autorisez l'accès dans Réglages." : "Allergie Check uses the camera to read barcodes and labels. Allow access in Settings." }
+    var permissionBtn: String { lang == .fr ? "Ouvrir Réglages" : "Open Settings" }
+    var flash: String { lang == .fr ? "Lampe" : "Flashlight" }
+    func onOff(_ on: Bool) -> String { on ? (lang == .fr ? "Allumée" : "On") : (lang == .fr ? "Éteinte" : "Off") }
+    var takePhoto: String { lang == .fr ? "Prendre la photo" : "Take photo" }
+    var aimBarcode: String { lang == .fr ? "Placez le code-barres dans le cadre" : "Place the barcode inside the frame" }
+    var close: String { lang == .fr ? "Fermer" : "Close" }
     var recentTitle: String { lang == .fr ? "Produits récents" : "Recent products" }
     var today: String { lang == .fr ? "Aujourd'hui" : "Today" }
     var yesterday: String { lang == .fr ? "Hier" : "Yesterday" }
     var ocrSourceLabel: String { "OCR" }
     var barcodeSourceLabel: String { lang == .fr ? "Code-barres" : "Barcode" }
-    var ocrErrorPermission: String { lang == .fr ? "Accès à la caméra refusé. Autorisez l'accès dans les réglages." : "Camera access denied. Allow access in Settings." }
     var ocrErrorEmpty: String { lang == .fr ? "Aucun texte détecté sur l'image. Essayez avec une meilleure photo." : "No text detected in the image. Try a clearer photo." }
     var ocrErrorFailed: String { lang == .fr ? "Échec de la lecture. Essayez à nouveau." : "Reading failed. Please try again." }
     var noIngredientsTitle: String { lang == .fr ? "Ingrédients non disponibles" : "Ingredients not available" }
@@ -91,6 +103,8 @@ struct Labels {
     var namesNoSuggestions: String { lang == .fr ? "Aucune suggestion pour ce mot." : "No suggestions for this word." }
     var namesIncomplete: String { lang == .fr ? "Cette liste peut être incomplète. Lisez toujours l'étiquette." : "This list may be incomplete. Always read the label." }
     var namesSource: String { lang == .fr ? "Noms adaptés d'Open Food Facts (licence ODbL)" : "Names adapted from Open Food Facts (ODbL licence)" }
+    var tracesToggle: String { lang == .fr ? "Alerter pour « Peut contenir »" : "Alert for “May contain”" }
+    var tracesNote: String { lang == .fr ? "Si cette option est désactivée, les mentions « Peut contenir » et les traces sont ignorées pour cette personne." : "When this is off, “May contain” statements and traces are ignored for this person." }
     var noFamily: String { lang == .fr ? "Aucun membre de la famille." : "No family members." }
     var back: String { lang == .fr ? "Retour" : "Back" }
     var deleteConfirmTitle: String { lang == .fr ? "Supprimer" : "Delete" }

@@ -13,6 +13,8 @@ struct Profile: Identifiable, Codable, Equatable {
     var customTerms: [String: [String]] = [:]
     /// Verified names the user does not want, by normalized entry.
     var removedTerms: [String: [String]] = [:]
+    /// Warn about "may contain" statements.
+    var alertTraces = true
 
     static func makeId() -> String {
         UUID().uuidString
@@ -111,7 +113,7 @@ struct Profile: Identifiable, Codable, Equatable {
 }
 
 extension Profile {
-    /// Profiles saved by older versions do not have the last two keys. Without this, decoding
+    /// Profiles saved by older versions do not have the last three keys. Without this, decoding
     /// them would fail and the user's profiles would be replaced by an empty one.
     /// Their "synonyms" key held unverified AI names: it is ignored, then dropped at the next save.
     init(from decoder: Decoder) throws {
@@ -122,6 +124,7 @@ extension Profile {
         intolerances = try container.decode([String].self, forKey: .intolerances)
         customTerms = try container.decodeIfPresent([String: [String]].self, forKey: .customTerms) ?? [:]
         removedTerms = try container.decodeIfPresent([String: [String]].self, forKey: .removedTerms) ?? [:]
+        alertTraces = try container.decodeIfPresent(Bool.self, forKey: .alertTraces) ?? true
     }
 }
 
@@ -137,12 +140,15 @@ struct OFFProduct: Codable, Equatable {
     let productNameFr: String?
     let ingredientsText: String?
     let allergensTags: [String]?
+    /// "May contain" statements entered in Open Food Facts. Missing from older saved scans.
+    var tracesTags: [String]? = nil
 
     enum CodingKeys: String, CodingKey {
         case productName = "product_name"
         case productNameFr = "product_name_fr"
         case ingredientsText = "ingredients_text"
         case allergensTags = "allergens_tags"
+        case tracesTags = "traces_tags"
     }
 
     var displayName: String {
@@ -168,15 +174,23 @@ struct ScanResult: Identifiable, Codable {
 // MARK: - Detection Result
 
 struct DetectionResult: Identifiable, Equatable {
-    var id: String { profileName }
+    var id: String { profileId.isEmpty ? profileName : profileId }
+    var profileId = ""
     let profileName: String
     let detectedAllergies: [String]
     let detectedIntolerances: [String]
     var aiOnlyAllergies: [String] = []
     var aiOnlyIntolerances: [String] = []
+    /// Entries named only in a "may contain" statement.
+    var traceAllergies: [String] = []
+    var traceIntolerances: [String] = []
 
-    var hasDetections: Bool {
-        !detectedAllergies.isEmpty || !detectedIntolerances.isEmpty ||
-        !aiOnlyAllergies.isEmpty || !aiOnlyIntolerances.isEmpty
+    /// Entries that are in the ingredients or declared as allergens.
+    var contained: [String] {
+        detectedAllergies + aiOnlyAllergies + detectedIntolerances + aiOnlyIntolerances
     }
+
+    var traces: [String] { traceAllergies + traceIntolerances }
+
+    var hasDetections: Bool { !contained.isEmpty || !traces.isEmpty }
 }

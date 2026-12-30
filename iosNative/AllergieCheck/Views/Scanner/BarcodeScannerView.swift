@@ -4,6 +4,7 @@ import SwiftUI
 import AVFoundation
 
 struct BarcodeScannerView: UIViewControllerRepresentable {
+    let labels: Labels
     let onBarcodeScanned: (String) -> Void
     let onCancel: () -> Void
 
@@ -11,10 +12,84 @@ struct BarcodeScannerView: UIViewControllerRepresentable {
         let vc = BarcodeScannerViewController()
         vc.onBarcodeScanned = onBarcodeScanned
         vc.onCancel = onCancel
+        vc.labels = labels
         return vc
     }
 
     func updateUIViewController(_ uiViewController: BarcodeScannerViewController, context: Context) {}
+}
+
+/// Shows a camera once access is granted, or explains how to allow it.
+struct CameraAccessView<Camera: View>: View {
+    let t: Labels
+    let onCancel: () -> Void
+    @ViewBuilder let camera: () -> Camera
+
+    @State private var status = AVCaptureDevice.authorizationStatus(for: .video)
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        Group {
+            switch status {
+            case .authorized:
+                camera()
+                    .ignoresSafeArea()
+            case .notDetermined:
+                Color.black
+                    .ignoresSafeArea()
+                    .task {
+                        _ = await AVCaptureDevice.requestAccess(for: .video)
+                        status = AVCaptureDevice.authorizationStatus(for: .video)
+                    }
+            default:
+                deniedView
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // The user may come back from Settings
+            if phase == .active { status = AVCaptureDevice.authorizationStatus(for: .video) }
+        }
+    }
+
+    private var deniedView: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Image(systemName: "camera.fill")
+                    .font(.largeTitle)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+
+                Text(t.permissionTitle)
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+
+                Text(t.permissionMessage)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    Text(t.permissionBtn)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+
+                Button(action: onCancel) {
+                    Text(t.backHome)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+            }
+            .padding(32)
+            .padding(.top, 48)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemGroupedBackground))
+    }
 }
 
 /// Starts a capture session off the main thread, since startRunning() blocks.
@@ -32,6 +107,7 @@ struct CaptureSessionStarter: @unchecked Sendable {
 class BarcodeScannerViewController: UIViewController {
     var onBarcodeScanned: ((String) -> Void)?
     var onCancel: (() -> Void)?
+    var labels = Labels(lang: .fr)
 
     private let captureSession = AVCaptureSession()
     private var previewLayer: AVCaptureVideoPreviewLayer!
@@ -90,6 +166,8 @@ class BarcodeScannerViewController: UIViewController {
         frameView.layer.borderWidth = 2
         frameView.layer.cornerRadius = 10
         frameView.translatesAutoresizingMaskIntoConstraints = false
+        frameView.isAccessibilityElement = true
+        frameView.accessibilityLabel = labels.aimBarcode
         view.addSubview(frameView)
 
         NSLayoutConstraint.activate([
@@ -111,6 +189,7 @@ class BarcodeScannerViewController: UIViewController {
         cancelBtn.translatesAutoresizingMaskIntoConstraints = false
         cancelBtn.setImage(UIImage(systemName: "xmark", withConfiguration: btnConfig), for: .normal)
         cancelBtn.tintColor = .white
+        cancelBtn.accessibilityLabel = labels.cancel
         cancelBtn.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
         view.addSubview(cancelBtn)
 
@@ -123,6 +202,8 @@ class BarcodeScannerViewController: UIViewController {
         flashButton.layer.borderColor = UIColor.white.withAlphaComponent(0.4).cgColor
         flashButton.setImage(UIImage(systemName: "bolt.slash.fill", withConfiguration: btnConfig), for: .normal)
         flashButton.tintColor = .white
+        flashButton.accessibilityLabel = labels.flash
+        flashButton.accessibilityValue = labels.onOff(false)
         flashButton.addTarget(self, action: #selector(flashTapped), for: .touchUpInside)
         view.addSubview(flashButton)
         self.flashBtn = flashButton
@@ -152,6 +233,7 @@ class BarcodeScannerViewController: UIViewController {
         let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .medium)
         flashBtn?.setImage(UIImage(systemName: iconName, withConfiguration: config), for: .normal)
         flashBtn?.tintColor = torchOn ? .yellow : .white
+        flashBtn?.accessibilityValue = labels.onOff(torchOn)
     }
 
     private func setTorch(on: Bool) {
