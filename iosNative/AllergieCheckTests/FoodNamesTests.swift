@@ -43,7 +43,7 @@ final class FoodNamesTests: XCTestCase {
             ("pomme de terre", "Potatoes, canola oil"), ("pomme de terre", "fécule de pommes de terre"),
         ])
         assertClear([
-            ("pomme", "pommes de terre, sel"), ("pommes", "potato starch"), ("pomme", "pomme-cannelle"),
+            ("pomme", "pommes de terre, sel"), ("pommes", "potato starch"),
             ("pomme de terre", "jus de pomme, apple"), ("pomme de terre", "patates douces, sweet potato"),
         ])
     }
@@ -83,10 +83,10 @@ final class FoodNamesTests: XCTestCase {
     func testOtherFoodsWithASimilarName() {
         assertClear([
             ("thé", "Remove the lid"), ("maïs", "meilleur avant: mai 2027"), ("cerise", "tomates cerises"),
-            ("poivre", "red bell peppers"), ("citron", "citron vert"), ("orange", "carottes oranges"),
+            ("poivre", "red bell peppers"), ("citron", "citron vert"),
             ("pois", "pois chiches"), ("haricot", "cocoa beans"), ("raisin", "grape tomatoes"),
             ("datte", "Best before date: 2027"), ("poire", "prickly pear"), ("levure", "levure chimique"),
-            ("alcool", "vinaigre de vin blanc"), ("miel", "melon miel"), ("porc", "champignon"),
+            ("alcool", "vinaigre de vin blanc"), ("porc", "champignon"),
         ])
     }
 
@@ -171,28 +171,28 @@ final class FoodNamesTests: XCTestCase {
     /// Names that hold the word of another food, found by comparing the whole base with itself.
     func testNamesThatHoldTheWordOfAnotherFood() {
         assertClear([
-            ("pomme", "pommes duchesse"), ("pomme", "star apple"), ("poire", "avocado pear"), ("pêche", "peach palm"),
+            ("pomme", "pommes duchesse"),
             ("cerise", "cerises de terre"), ("cerise", "acerola cherry powder"), ("prune", "natal plum"),
             ("bleuet", "fleurs de bleuet"), ("canneberge", "cranberry beans"), ("banane", "échalote banane"),
-            ("mûre", "tomates bien mûres"), ("orange", "lentilles oranges"), ("orange", "orange roughy"),
-            ("citron", "lemon grass"), ("lime", "lime blossom"), ("datte", "red dates"), ("noix de coco", "haricots coco"),
+            ("mûre", "tomates bien mûres"), ("orange", "orange roughy"),
+            ("citron", "lemon grass"), ("lime", "lime blossom"), ("noix de coco", "haricots coco"),
             ("maïs", "corne de gazelle"), ("maïs", "corned beef"), ("maïs", "dextrose de blé"), ("riz", "riz de chou-fleur"),
             ("pomme de terre", "frites de patates douces"), ("tomate", "tree tomato"), ("poivre", "menthe poivrée"),
             ("chou", "chou palmiste"), ("chou", "choux à la crème"), ("laitue", "lamb's lettuce"), ("lentille", "lentilles d'eau"),
             ("haricot", "edamame beans"), ("haricot", "fèves de cacao"), ("champignon", "truffes au chocolat"),
             ("porc", "jambon de dinde"), ("porc", "serrano peppers"), ("boeuf", "tomates cœur de bœuf"),
             ("poulet", "lait de poule"), ("canard", "Bombay duck"), ("safran", "safran des Indes"),
-            ("thé", "herbal tea"), ("miel", "honeydew melon"), ("érable", "Maple Leaf"), ("huile de palme", "sucre de palme"),
+            ("thé", "herbal tea"), ("miel", "honeydew melon"), ("huile de palme", "sucre de palme"),
             ("artichaut", "Jerusalem artichoke"), ("châtaigne", "water chestnuts"), ("asperge", "asperges de mer"),
             ("lait", "beurre d'érable"), ("lait", "crème de marrons"), ("lait", "maple butter"), ("lait", "haricots beurre"),
             ("lait", "tête fromagée"), ("lait", "head cheese"), ("lait", "cream soda"), ("lait", "bean curd"),
             ("lait", "laits de quinoa"), ("noix", "noix de Saint-Jacques"), ("noix", "noix de kola"), ("noix", "tiger nuts"),
-            ("noix", "shea nut oil"), ("blé", "semoule de maïs"), ("blé", "corn semolina"), ("blé", "sucre semoule"),
+            ("noix", "shea nut oil"), ("blé", "semoule de maïs"), ("blé", "corn semolina"),
             ("gluten", "bière d'épinette"), ("gluten", "ginger beer"), ("poisson", "caviar d'aubergine"),
-            ("poisson", "groseilles à maquereau"), ("mollusques", "oyster mushrooms"), ("crabe", "crab apple"),
+            ("poisson", "groseilles à maquereau"), ("mollusques", "oyster mushrooms"),
             ("morue", "code 123"), ("noix", "nute"),
-            ("caille", "lait caillé"), ("cheval", "horse mackerel"), ("clou de girofle", "garlic cloves"),
-            ("fruit de la passion", "made with passion"), ("lait", "poire Beurré Bosc"), ("lait", "custard apple"),
+            ("caille", "lait caillé"), ("cheval", "horse mackerel"),
+            ("fruit de la passion", "made with passion"), ("lait", "poire Beurré Bosc"),
             ("poisson", "roe deer"), ("lait", "miel de Franche-Comté"), ("pomme de terre", "sole frite"), ("bison", "Buffalo sauce"),
         ])
     }
@@ -205,6 +205,37 @@ final class FoodNamesTests: XCTestCase {
             ("blé", "semoule de blé"), ("blé", "semoule"), ("gluten", "ginger beer, beer"), ("poisson", "caviar"),
             ("mollusques", "oyster sauce"), ("safran", "safran des Indes, safran"), ("poivre", "menthe poivrée, poivre"),
             ("mollusques", "noix de Saint-Jacques"), ("curcuma", "safran des Indes"), ("orange", "lentilles, oranges"),
+        ])
+    }
+
+    /// These names may also describe a mix that holds the real food: when in doubt, keep the alert.
+    func testNamesThatMayHoldTheRealFoodKeepTheAlert() {
+        assertDetected([
+            ("pomme", "pomme-cannelle"), ("cannelle", "pomme cannelle"), ("pomme", "saveur pomme-cannelle"),
+            ("pomme", "apple cinnamon"), ("pomme", "cinnamon apple"), ("cannelle", "cinnamon apples"),
+            ("pomme", "star apple"), ("pomme", "custard apple"), ("lait", "custard apple"), ("pomme", "chou pomme"),
+            ("poire", "avocado pear"), ("pêche", "pêches en morceaux"), ("pêche", "arôme issu de la pêche"),
+            ("orange", "carotte orange"), ("orange", "lentilles oranges"), ("orange", "carottes oranges"),
+            ("citron", "thym citron"), ("mûre", "pomme mûre"), ("mûre", "pêche-mûre"), ("raisin", "grape fruit snacks"),
+            ("raisin", "currants"), ("bleuet", "bleuets des champs"), ("datte", "red dates"), ("maïs", "corn salad"),
+            ("riz", "mélange de riz sauvage"), ("piment", "haricots au chili"), ("miel", "melon miel"),
+            ("porc", "turkey bacon sandwich"), ("poulet", "pieds de poule"), ("caille", "cailles de Bourgogne"),
+            ("érable", "maple leaf cookies"), ("poivre", "mélange 5 baies"), ("clou de girofle", "garlic cloves"),
+            ("blé", "sucre semoule"), ("blé", "blé sarrasin"), ("noix", "contains soy nuts"), ("crabe", "crab apple salad"),
+            ("lait", "crème d'amandes"), ("lait", "pecan butter tarts"), ("lait", "almond butter cookies"),
+            ("lait", "banana milk"), ("lait", "almonds milk"), ("alcool", "ginger beer"),
+        ])
+    }
+
+    /// OCR can lose the comma at the end of a line: a name must not hide the food across two lines.
+    func testLineBreakNeverHidesAFood() {
+        assertDetected([
+            ("tomate", "tree\ntomato"), ("cerise", "cherry\ntomato"), ("pomme", "sugar\napple"), ("pomme", "water\napple"),
+            ("lait", "almond\nmilk"), ("lait", "cocoa\nbutter"), ("noix", "cola\nnuts"), ("poisson", "roe\ndeer"),
+        ])
+        assertClear([
+            ("pomme", "pommes de\nterre"), ("pomme", "pommes\nde terre"), ("pomme de terre", "sweet\npotatoes"),
+            ("lait", "beurre de\ncacao"), ("noix", "noix de\ncoco"),
         ])
     }
 

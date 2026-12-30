@@ -10,7 +10,7 @@ struct FoodEntry: Decodable, Sendable {
     let aliases: [String]
     /// Terms to look for on a label.
     let labelTerms: [String]
-    /// Other foods whose name contains one of the terms: "pomme cannelle" is not an apple.
+    /// Other foods whose name contains one of the terms: "pomme de cajou" is not an apple.
     let otherFoods: [String]?
 
     enum CodingKeys: String, CodingKey {

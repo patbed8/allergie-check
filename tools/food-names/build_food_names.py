@@ -8,7 +8,7 @@ corrected by overrides.json. Usage:
 
 Each entry of the output has:
   a: names a user may type (normalized)     t: terms to look for on a label
-  x: other foods to ignore ("pomme cannelle" for "pomme")
+  x: other foods to ignore ("pomme de cajou" for "pomme")
 A term is left out when a shorter one already finds it ("compote de pommes" -> "pomme").
 """
 import json, re, sys, unicodedata

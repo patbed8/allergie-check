@@ -40,6 +40,23 @@ private func termPattern(_ term: String) -> String? {
     return "(?<![a-z0-9])" + words.joined(separator: #"[\s-]+"#) + "(?![a-z0-9])"
 }
 
+/// Words that cannot be an ingredient on their own: a name that holds one is never two
+/// ingredients that lost their comma.
+private let linkWords: Set<String> = ["de", "du", "des", "la", "le", "les", "a", "au", "aux", "en", "of", "for", "from", "with",
+                                      "sweet", "douce", "bell", "chiche", "prickly"]
+
+/// Pattern for the name of another food. A lost comma at the end of a line ("cherry / tomato")
+/// must not hide a real food, so a line break is accepted only next to a link word ("pommes de / terre").
+private func otherFoodPattern(_ name: String) -> String? {
+    let words = normalizeText(name).split(whereSeparator: { $0.isWhitespace || $0 == "-" }).map(String.init)
+    guard var pattern = words.first.map(wordPattern) else { return nil }
+    for (previous, word) in zip(words, words.dropFirst()) {
+        let linked = [previous, word].contains { linkWords.contains($0) || $0.hasPrefix("d'") || $0.hasPrefix("l'") }
+        pattern += (linked ? #"[\s-]+"# : #"[ \t-]+"#) + wordPattern(word)
+    }
+    return "(?<![a-z0-9])" + pattern + "(?![a-z0-9])"
+}
+
 /// "thé" is the only term searched with its accent, in the original text.
 private let teaPattern = #"(?<!\p{L})th(?:é|e\u0301)s?(?!\p{L})"#
 
@@ -106,66 +123,69 @@ func removeFreeOfClaims(_ text: String, for entry: String) -> String {
 /// Foods whose name borrows an allergen word: the misleading word is replaced by "_",
 /// the rest is kept ("beurre d'arachide" still triggers peanut, but not milk).
 private let misleadingCompounds: [(pattern: String, template: String)] = {
+    // Only names that cannot describe a mix with the real food. The words of a name without "de"
+    // stay on one line and singular: "almonds milk" or "cocoa / butter" may be two ingredients.
     let plants = "arachides?|cacahuetes?|cacahouetes?|pinottes?|amandes?|cajou|noisettes?|pistaches?|noix|pacanes?|macadamia"
-        + "|soya|soja|avoine|riz|coco|cacao|karite|sesame|tournesol|chanvre|chataignes?|marrons?|cassis|menthe|quinoa"
-        + "|millet|teff|amarante|sarrasin|orge|ble|epeautre|kamut|souchet|lin|lupin|cereales|legumineuses"
-    // Not with "crème": "crème de citrouille" is often a soup made with real cream
-    let plantsNotCream = "pois|pommes?|mais|erable|citrouilles?|courges?|bananes?|mangues?|kokum|illipe|magnesie"
-    let plantsEN = "peanuts?|almonds?|cashews?|hazelnuts?|pistachios?|walnuts?|pecans?|macadamias?|macadamia nuts?|nuts?"
-        + "|soy|soya|oats?|rice|coconuts?|cocoa|cacao|shea|sesame|sunflower|hemp|peas?|quinoa|millet|flax|buckwheat|tiger nut"
-    let butterOnlyEN = "apples?|maple|pumpkin|chestnuts?|mango|kokum|illipe"
+        + "|soya|soja|avoine|riz|coco|karite|sesame|tournesol|chanvre|quinoa"
+        + "|millet|teff|amarante|sarrasin|orge|ble|epeautre|kamut|souchet|lin|lupin|pois"
+    let plantsEN = "peanut|almond|cashew|hazelnut|pistachio|walnut|pecan|macadamia|macadamia nut|nut"
+        + "|soy|soya|oat|rice|coconut|sesame|sunflower|hemp|pea|quinoa|millet|flax|buckwheat|tiger nut"
     let otherGrains = "mais|riz|manioc|millet|sarrasin|quinoa|sorgho|pois chiches?|lentilles?|chou-fleur|konjac"
-    let otherGrainsEN = "corn|maize|rice|cassava|millet|buckwheat|quinoa|sorghum|chickpeas?|lentils?|cauliflower|konjac"
+    let otherGrainsEN = "corn|maize|rice|cassava|millet|buckwheat|quinoa|sorghum|chickpea|lentil"
     let vegetables = "aubergines?|tomates?|courgettes?|courges?|algues?|champignons?|poivrons?|betteraves?"
+    let pastry = "tarts?|tartlets?|cookies?|toffees?|cakes?|croissants?|biscuits?|shortbreads?|crunch|caramels?|sauces?|chicken"
     return [
         // Also tolerates OCR typos such as "pommes de ierre"
         (#"\bpommes?(\s+de\s+\S*erres?\b)"#, "_$1"),
 
         // Milk
-        (#"\b(?:beurre|lait|creme)s?(\s+(?:de\s+|d')(?:"# + plants + #")\b)"#, "_$1"),
-        (#"\b((?:"# + plantsEN + #")\s+)(?:butter|milk|cream)s?\b(?!\s+(?:chocolate|powder|solids|cheese))"#, "$1_"),
-        (#"\b(?:beurre|lait)s?(\s+(?:de\s+|d')(?:"# + plantsNotCream + #")\b)"#, "_$1"),
-        (#"\b((?:"# + butterOnlyEN + #")\s+)butters?\b"#, "$1_"),
-        (#"\bcreme(\s+de\s+tartre\b)"#, "_$1"),
+        (#"\blaits?(\s+(?:de\s+|d')(?:"# + plants + #"|magnesie)\b)"#, "_$1"),
+        (#"\bbeurres?(\s+(?:de\s+|d')(?:"# + plants
+            + #"|cacao|pommes?|erable|citrouilles?|courges?|mangues?|kokum|illipe|chataignes?|marrons?)\b)"#, "_$1"),
+        // Not nuts or vegetables: almond cream and pumpkin soup are made with real butter or cream
+        (#"\bcremes?(\s+(?:de\s+|d')(?:coco|soja|soya|avoine|riz|cajou|marrons?|chataignes?|cassis|menthe|tartre)\b)"#, "_$1"),
+        (#"\b((?:"# + plantsEN + #")[ \t]+)milks?\b(?![ \t]+(?:chocolate|powder|solids|cheese|fat|protein|ingredients|crumb))"#, "$1_"),
+        (#"\b(peanut[ \t]+)butters?\b"#, "$1_"),
+        // "pecan butter tarts", "almond butter cookies": the butter is real
+        (#"\b((?:"# + plantsEN + #"|cocoa|cacao|shea|apple|maple|pumpkin|chestnut|mango|kokum|illipe)[ \t]+)butters?\b(?![ \t]+(?:"#
+            + pastry + #")\b)"#, "$1_"),
+        (#"\b((?:coconut|soy|soya|oat|rice|cashew)[ \t]+)creams?\b(?![ \t]+(?:pies?|fillings?|cheese|"# + pastry + #")\b)"#, "$1_"),
         (#"\bcream(\s+of\s+(?:tartar|wheat|rice|coconut)\b)"#, "_$1"),
-        (#"\bcream(\s+soda\b)"#, "_$1"),
-        (#"\bmilk(\s+(?:thistle|of\s+magnesia)\b)"#, "_$1"),
-        (#"\bbutter(\s+(?:beans?|lettuces?)\b)"#, "_$1"),
-        (#"\b((?:haricots?|feves?)\s+)beurres?\b"#, "$1_"),
-        (#"\bbeurres?(\s+(?:bosc|hardy|d'anjou)\b)"#, "_$1"),
+        (#"\bcream([ \t]+soda\b)"#, "_$1"),
+        (#"\bmilk([ \t]+thistle\b)"#, "_$1"),
+        (#"\bmilk(\s+of\s+magnesia\b)"#, "_$1"),
+        (#"\bbutter([ \t]+(?:beans?|lettuces?)\b)"#, "_$1"),
+        (#"\b(haricots?[ \t]+)beurres?\b"#, "$1_"),
+        (#"\bbeurres?([ \t]+(?:bosc|hardy)\b)"#, "_$1"),
         (#"\b(franche[\s-]+)comte\b"#, "$1_"),
-        (#"\bcustard(\s+(?:apples?|squash|marrow)\b)"#, "_$1"),
         (#"\bfromages?(\s+de\s+tetes?\b)"#, "_$1"),
         (#"\b(tetes?\s+)fromagees?\b"#, "$1_"),
-        (#"\b(head\s+)cheeses?\b"#, "$1_"),
-        (#"\b((?:bean|soy|soya|tofu)\s+)curds?\b"#, "$1_"),
-        (#"\bkefir(\s+(?:d'eau|de\s+fruits?)\b)"#, "_$1"),
-        (#"\b(water\s+)kefir\b"#, "$1_"),
+        (#"\b(head[ \t]+)cheeses?\b"#, "$1_"),
+        (#"\b((?:bean|soy|soya|tofu)[ \t]+)curds?\b"#, "$1_"),
+        (#"\bkefir(\s+d'eau\b)"#, "_$1"),
 
         // Nuts
         (#"\bnoix(\s+(?:de\s+(?:coco|muscade|kola|cola|karite|palme|palmiste|veau|boeuf|jambon|ginkgo|lotus|lavage"#
             + #"|(?:saint|st)[\s-]jacques|petoncles?)|tigrees?)\b)"#, "_$1"),
-        (#"\b((?:kola|cola|shea|palm|tiger|ginkgo|lotus|fox|soy|corn)\s+)nuts?\b(?!\s+(?:butter|milk))"#, "$1_"),
+        (#"\b((?:kola|cola|shea|palm|tiger|ginkgo|lotus|fox)[ \t]+)nuts?\b(?![ \t]+(?:butter|milk))"#, "$1_"),
 
         // Wheat, oats, gluten
-        (#"\bbles?(\s+(?:d'inde|noirs?|sarrasin)\b)"#, "_$1"),
+        (#"\bbles?(\s+(?:d'inde|noirs?)\b)"#, "_$1"),
         (#"\b(?:semoule|couscous|chapelure|boulgour)s?(\s+de\s+(?:"# + otherGrains + #")\b)"#, "_$1"),
-        (#"\b((?:"# + otherGrainsEN + #")\s+)(?:semolina|couscous|breadcrumbs?)\b"#, "$1_"),
-        (#"\b(sucre\s+)semoule\b"#, "$1_"),
+        (#"\b((?:"# + otherGrainsEN + #")[ \t]+)semolina\b"#, "$1_"),
         (#"\bgruau(\s+de\s+(?:ble|sarrasin|mais|riz|seigle)\b)"#, "_$1"),
         (#"\bbieres?(\s+(?:d'epinette|de\s+gingembre|de\s+racinette)\b)"#, "_$1"),
-        (#"\b((?:root|ginger|spruce|birch)\s+)beers?\b"#, "$1_"),
+        (#"\b((?:root|ginger|spruce|birch)[ \t]+)beers?\b"#, "$1_"),
 
         // Fish and shellfish
         (#"\bcaviars?(\s+(?:de\s+|d')(?:"# + vegetables + #")\b)"#, "_$1"),
-        (#"\b((?:eggplant|aubergine|tomato|zucchini|squash|seaweed|mushroom|cowboy|texas)\s+)caviars?\b"#, "$1_"),
+        (#"\b((?:eggplant|aubergine|tomato|zucchini|squash|seaweed|mushroom|cowboy|texas)[ \t]+)caviars?\b"#, "$1_"),
         (#"\b(groseilles?\s+a\s+)maquereaux?\b"#, "$1_"),
-        (#"\b((?:prairie|rocky\s+mountain|vegetable)\s+)oysters?\b"#, "$1_"),
-        (#"\boysters?(\s+(?:mushrooms?|plants?|crackers?)\b)"#, "_$1"),
-        (#"\b(pleurotes?\s+(?:en\s+)?)huitres?\b"#, "$1_"),
-        (#"\broe(\s+deers?\b)"#, "_$1"),
+        (#"\b((?:prairie|rocky\s+mountain|vegetable)[ \t]+)oysters?\b"#, "$1_"),
+        (#"\boyster([ \t]+(?:mushrooms?|plants?|crackers?)\b)"#, "_$1"),
+        (#"\b(pleurotes?\s+en\s+)huitres?\b"#, "$1_"),
+        (#"\broe([ \t]+deers?\b)"#, "_$1"),
         (#"\btourteaux?(\s+(?:de\s+(?:soja|soya|tournesol|colza|lin)|fromagers?)\b)"#, "_$1"),
-        (#"\bcrab(\s+apples?\b)"#, "_$1"),
     ]
 }()
 
@@ -176,11 +196,11 @@ func neutralizeCompounds(_ text: String) -> String {
 
 // MARK: - Detection
 
-/// Remove other foods whose name contains one of the entry's terms ("pomme cannelle" for "pomme").
+/// Remove other foods whose name contains one of the entry's terms ("pomme de cajou" for "pomme").
 private func removeOtherFoods(_ text: String, for entry: String) -> String {
     guard AllergenCatalog.family(for: entry) == nil else { return text }
     return (FoodNames.entry(for: entry)?.otherFoods ?? [])
-        .compactMap(termPattern)
+        .compactMap(otherFoodPattern)
         .reduce(text) { replace($1, in: $0, with: " _ ") }
 }
 
@@ -235,7 +255,7 @@ func termRanges(for entry: String, profile: Profile, in text: String) -> [Range<
     }
 
     let otherFoods = AllergenCatalog.family(for: entry) == nil ? FoodNames.entry(for: entry)?.otherFoods ?? [] : []
-    let ignored = otherFoods.compactMap(termPattern).flatMap(offsets)
+    let ignored = otherFoods.compactMap(otherFoodPattern).flatMap(offsets)
     let compounds = misleadingCompounds.flatMap { offsets($0.pattern) }
     let characters = Array(normalized)
 
