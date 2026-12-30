@@ -239,12 +239,23 @@ func isSameEntry(_ first: String, _ second: String) -> Bool {
     return FoodNames.isSameFood(first, second)
 }
 
+/// The AI can invent a finding: it counts only when the text confirms it for this profile.
+/// Entries with verified names need a whole word, so potatoes never confirm "pomme".
+private func textConfirms(_ entry: String, profile: Profile, text: String) -> Bool {
+    if profile.source(for: entry) != .none {
+        return ingredientsContain(entry, profile: profile, text: text)
+    }
+    let cleaned = neutralizeCompounds(removeFreeOfClaims(normalizeText(text), for: entry))
+    return profile.searchTerms(for: entry).contains { cleaned.contains(normalizeText($0)) }
+}
+
 /// Merges keyword-detection results with AI-detected allergens.
 /// AI findings already caught by keywords are skipped. New findings are added as aiOnly.
 func mergeWithAIFindings(
     keywordResults: [DetectionResult],
     aiDetected: [String],
-    profiles: [Profile]
+    profiles: [Profile],
+    ingredientsText: String
 ) -> [DetectionResult] {
     let found = aiDetected.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -257,7 +268,10 @@ func mergeWithAIFindings(
         }
             ?? DetectionResult(profileName: profile.name, detectedAllergies: [], detectedIntolerances: [])
         func added(_ entries: [String], _ caught: [String]) -> [String] {
-            entries.filter { entry in !caught.contains(entry) && found.contains { isSameEntry($0, entry) } }
+            entries.filter { entry in
+                !caught.contains(entry) && found.contains { isSameEntry($0, entry) }
+                    && textConfirms(entry, profile: profile, text: ingredientsText)
+            }
         }
         result.aiOnlyAllergies = added(profile.allergies, result.detectedAllergies)
         result.aiOnlyIntolerances = added(profile.intolerances, result.detectedIntolerances)

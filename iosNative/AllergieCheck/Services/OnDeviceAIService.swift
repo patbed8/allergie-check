@@ -26,7 +26,7 @@ struct OnDeviceAIService {
     }
 
     /// Analyze ingredient text with Apple Intelligence to find allergens.
-    /// Returns an array of detected allergen names.
+    /// Returns the model's raw answer: mergeWithAIFindings checks it against the text.
     static func analyzeWithAppleIntelligence(
         ingredientsText: String,
         profiles: [Profile],
@@ -94,18 +94,7 @@ struct OnDeviceAIService {
                 // Parse JSON array from response
                 if let data = jsonText.data(using: .utf8),
                    let parsed = try? JSONSerialization.jsonObject(with: data) as? [String] {
-                    // Filter out hallucinations: corroborate against cleaned ingredient text
-                    let normalized = normalizeText(ingredientsText)
-                    return parsed.filter { allergen in
-                        let cleaned = neutralizeCompounds(removeFreeOfClaims(normalized, for: allergen))
-                        return profiles.contains { profile in
-                            // Verified names are precise enough to require whole words
-                            if profile.source(for: allergen) != .none {
-                                return ingredientsContain(allergen, profile: profile, text: ingredientsText)
-                            }
-                            return profile.searchTerms(for: allergen).contains { cleaned.contains(normalizeText($0)) }
-                        }
-                    }
+                    return parsed
                 }
                 return []
             } catch {

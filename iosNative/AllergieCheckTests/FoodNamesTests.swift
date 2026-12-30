@@ -140,11 +140,52 @@ final class FoodNamesTests: XCTestCase {
         XCTAssertEqual(words("oeufs").first, "Œufs")
     }
 
-    func testAIFindingsGoToTheRightEntry() {
+    func testAppleSauceAndPotatoLabels() {
+        for entry in ["pomme", "pommes", "apple"] {
+            assertDetected([
+                (entry, "Compote de pommes, sucre"), (entry, "compote de pomme"), (entry, "COMPOTE DE POMMES/APPLESAUCE"),
+                (entry, "Sugar, applesauce, salt"), (entry, "unsweetened apple sauce"),
+            ])
+            assertClear([
+                (entry, "Pommes de terre, huile de canola, sel"), (entry, "pomme de terre"), (entry, "POMMES DE TERRE/POTATOES"),
+                (entry, "flocons de pommes de terre déshydratées"), (entry, "fécule de pomme de terre"), (entry, "pineapple juice"),
+            ])
+        }
+    }
+
+    /// English names written as one word ("applesauce", "cornstarch") hold the food but not as a separate word.
+    func testOneWordCompounds() {
+        assertDetected([
+            ("maïs", "cornstarch"), ("maïs", "cornflakes"), ("maïs", "cornmeal"), ("citron", "lemonade"),
+            ("gourgane", "broadbeans"), ("menthe", "peppermint oil"), ("boeuf", "beefsteak"), ("dinde", "dindonneau"),
+            ("lait", "milkfat"), ("lait", "butterfat"), ("lait", "cheesecake"), ("oeufs", "eggnog"), ("soya", "soymilk"),
+            ("poisson", "catfish"), ("morue", "codfish"), ("crabe", "crabmeat"), ("gluten", "malted milk powder"),
+            ("blé", "wheatgerm"), ("avoine", "oatmilk"),
+        ])
+        assertClear([
+            ("oeufs", "eggplant"), ("noix", "coconut, nutmeg, doughnut"), ("blé", "buckwheat"),
+            ("raisin", "grapefruit"), ("lait", "laitue"), ("gluten", "maltodextrin, maltose"), ("poire", "pearl barley"),
+        ])
+    }
+
+    func testAICannotTurnPotatoesIntoApples() {
         let profiles = [profile("pomme"), Profile(id: "2", name: "Léa", allergies: ["pomme de terre"], intolerances: [])]
-        let merged = mergeWithAIFindings(keywordResults: [], aiDetected: ["Pommes de terre"], profiles: profiles)
+        let text = "Pommes de terre, huile de canola, sel"
+        let keywords = detectAllProfiles(profiles, ingredientsText: text, allergenTags: nil)
+        for answer in [["pomme"], ["Pommes de terre"], ["apple", "pomme", "pomme de terre"], []] {
+            let merged = mergeWithAIFindings(keywordResults: keywords, aiDetected: answer, profiles: profiles, ingredientsText: text)
+            XCTAssertEqual(merged.map(\.profileName), ["Léa"], "\(answer)")
+            XCTAssertEqual(merged.first?.aiOnlyAllergies, [], "\(answer)")
+        }
+    }
+
+    /// Another profile's own names must not confirm a finding for this one.
+    func testAIFindingsAreCheckedPerProfile() {
+        var other = Profile(id: "2", name: "Léa", allergies: ["pomme"], intolerances: [])
+        other.addTerm("potato", to: "pomme")
+        let merged = mergeWithAIFindings(keywordResults: [], aiDetected: ["pomme"], profiles: [profile("pomme"), other],
+                                         ingredientsText: "potato starch")
         XCTAssertEqual(merged.map(\.profileName), ["Léa"])
-        XCTAssertEqual(merged.first?.aiOnlyAllergies, ["pomme de terre"])
     }
 
     func testScanStaysFast() {

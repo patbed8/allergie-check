@@ -61,11 +61,11 @@ enum AllergenCatalog {
         "blé", "wheat", "triticale", "froment", "épeautre", "spelt", "dinkel", "farro", "kamut",
         "amidonnier", "emmer", "engrain", "einkorn", "durum", "boulgour", "bulgur", "couscous",
         "semoule", "semolina", "seitan", "farina", "graham", "atta", "chapelure", "breadcrumbs",
-        "farine enrichie", "enriched flour",
+        "farine enrichie", "enriched flour", "wheatmeal", "wheatgerm", "wheatgrass", "wholewheat",
     ]
-    private static let barley: [String] = ["orge", "barley", "malt"]
-    private static let rye: [String] = ["seigle", "rye"]
-    private static let oats: [String] = ["avoine", "oat", "oatmeal"]
+    private static let barley: [String] = ["orge", "barley", "malt", "malté", "maltée", "malted"]
+    private static let rye: [String] = ["seigle", "rye", "ryebread"]
+    private static let oats: [String] = ["avoine", "oat", "oatmeal", "oatcake", "oatmilk"]
 
     private static let almond: [String] = ["amande", "almond"]
     private static let brazilNut: [String] = ["noix du brésil", "brazil nut"]
@@ -79,16 +79,17 @@ enum AllergenCatalog {
 
     private static let salmon: [String] = ["saumon", "salmon"]
     private static let tuna: [String] = ["thon", "tuna"]
-    private static let cod: [String] = ["morue", "cabillaud", "cod"]
+    private static let cod: [String] = ["morue", "cabillaud", "cod", "codfish"]
     private static let otherFish: [String] = [
         "poisson", "fish", "anchois", "anchovy", "anchovies", "sardine", "hareng", "herring",
         "maquereau", "mackerel", "truite", "trout", "tilapia", "aiglefin", "haddock", "flétan",
         "halibut", "sole", "goberge", "pollock", "merlu", "hake", "pangasius", "basa", "doré jaune",
         "walleye", "mahi-mahi", "espadon", "swordfish", "surimi", "caviar", "tarama",
+        "catfish", "monkfish", "whitefish", "rockfish", "sablefish", "bluefish", "lingcod", "fishmeal", "fishcake",
     ]
     private static let shrimp: [String] = ["crevette", "shrimp", "prawn"]
     private static let lobster: [String] = ["homard", "lobster", "langouste", "langoustine"]
-    private static let crab: [String] = ["crabe", "crab"]
+    private static let crab: [String] = ["crabe", "crab", "crabmeat", "crabstick"]
     private static let otherCrustaceans: [String] = ["crustacé", "crustacean", "écrevisse", "crayfish", "crawfish", "krill"]
     private static let molluscs: [String] = [
         "mollusque", "mollusc", "mollusk", "moule", "mussel", "huître", "oyster", "pétoncle", "scallop",
@@ -99,7 +100,7 @@ enum AllergenCatalog {
     private static let seafoodNames: [String] = ["fruits de mer", "shellfish", "seafood", "produits de la mer"]
 
     private static let treeNuts: [String] = [
-        ["noix", "nut", "nut meats"], almond, brazilNut, cashew, hazelnut, macadamia,
+        ["noix", "nut", "nut meats", "nutmeat", "nutmeal"], almond, brazilNut, cashew, hazelnut, macadamia,
         pecan, pineNut, pistachio, walnut,
     ].flatMap { $0 }
     private static let fish: [String] = [
@@ -132,7 +133,8 @@ enum AllergenCatalog {
                 "whey", "caséine", "casein", "caséinate", "caseinate", "lactalbumine", "lactalbumin",
                 "lactoglobuline", "lactoglobulin", "lactoferrine", "lactoferrin", "beurre", "butter",
                 "babeurre", "buttermilk", "crème", "cream", "fromage", "cheese", "yogourt", "yaourt",
-                "yogurt", "yoghurt", "kéfir", "kefir", "ghee",
+                "yogurt", "yoghurt", "yoghourt", "kéfir", "kefir", "ghee", "laitage",
+                "milkfat", "milkshake", "butterfat", "buttercream", "butterscotch", "cheesecake", "cheeseburger",
             ]),
         AllergenFamily(
             id: "egg",
@@ -141,12 +143,12 @@ enum AllergenCatalog {
                 "oeuf", "œuf", "egg", "albumine", "albumin", "albumen", "conalbumine", "conalbumin",
                 "ovalbumine", "ovalbumin", "ovomucine", "ovomucin", "ovotransferrine", "ovotransferrin",
                 "globuline", "globulin", "livétine", "livetin", "lysozyme", "vitelline", "vitellin",
-                "silicoalbuminate", "silico-albuminate", "mayonnaise", "meringue",
+                "silicoalbuminate", "silico-albuminate", "mayonnaise", "meringue", "eggnog", "eggshell", "eggwash",
             ]),
         AllergenFamily(
             id: "soy",
             aliases: ["soya", "soja", "fève de soya", "soy", "soybean"],
-            labelTerms: ["soya", "soja", "soy", "soybean", "soyabean", "tofu", "dofu", "edamame", "tempeh",
+            labelTerms: ["soya", "soja", "soy", "soybean", "soyabean", "soymilk", "soynut", "tofu", "dofu", "edamame", "tempeh",
                          "miso", "natto", "okara", "kinako", "yuba", "tamari"]),
         AllergenFamily(
             id: "sesame",

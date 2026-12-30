@@ -567,7 +567,8 @@ struct ScannerView: View {
                 return keywordResults
             }
             return mergeWithAIFindings(
-                keywordResults: keywordResults, aiDetected: aiDetected, profiles: profiles)
+                keywordResults: keywordResults, aiDetected: aiDetected,
+                profiles: profiles, ingredientsText: text)
         } else {
             return keywordResults
         }
