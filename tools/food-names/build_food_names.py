@@ -86,7 +86,9 @@ def word_pattern(word):
     """Same rule as containsTerm in the app."""
     if re.search(r"[^aeiou]y$", word): return re.escape(word[:-1]) + "(?:y|ies?)"
     if word.endswith(("eau", "eu", "ou")): return re.escape(word) + "[xs]?"
-    return re.escape(word) + "(?:s|es?)?"
+    # "e" alone: normalized names have lost their final "s" ("tomatoe")
+    if word.endswith(("o", "s", "x", "z", "ch", "sh")): return re.escape(word) + "(?:s|es?)?"
+    return re.escape(word) + "s?"
 
 
 def contains(term, text):
@@ -177,6 +179,7 @@ def main(paths):
     results = {n: expand(n) for n in ov["entries"]}
     for n, (t, x) in results.items():
         curated[norm(n)]["t"], curated[norm(n)]["x"] = minimal(t), sorted(set(x))
+        curated[norm(n)]["t"] += ov["entries"][n].get("extra", [])
 
     owner = {}
     for alias, ref in by_alias.items():

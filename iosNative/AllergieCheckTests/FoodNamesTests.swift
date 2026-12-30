@@ -168,6 +168,61 @@ final class FoodNamesTests: XCTestCase {
         ])
     }
 
+    /// Names that hold the word of another food, found by comparing the whole base with itself.
+    func testNamesThatHoldTheWordOfAnotherFood() {
+        assertClear([
+            ("pomme", "pommes duchesse"), ("pomme", "star apple"), ("poire", "avocado pear"), ("pêche", "peach palm"),
+            ("cerise", "cerises de terre"), ("cerise", "acerola cherry powder"), ("prune", "natal plum"),
+            ("bleuet", "fleurs de bleuet"), ("canneberge", "cranberry beans"), ("banane", "échalote banane"),
+            ("mûre", "tomates bien mûres"), ("orange", "lentilles oranges"), ("orange", "orange roughy"),
+            ("citron", "lemon grass"), ("lime", "lime blossom"), ("datte", "red dates"), ("noix de coco", "haricots coco"),
+            ("maïs", "corne de gazelle"), ("maïs", "corned beef"), ("maïs", "dextrose de blé"), ("riz", "riz de chou-fleur"),
+            ("pomme de terre", "frites de patates douces"), ("tomate", "tree tomato"), ("poivre", "menthe poivrée"),
+            ("chou", "chou palmiste"), ("chou", "choux à la crème"), ("laitue", "lamb's lettuce"), ("lentille", "lentilles d'eau"),
+            ("haricot", "edamame beans"), ("haricot", "fèves de cacao"), ("champignon", "truffes au chocolat"),
+            ("porc", "jambon de dinde"), ("porc", "serrano peppers"), ("boeuf", "tomates cœur de bœuf"),
+            ("poulet", "lait de poule"), ("canard", "Bombay duck"), ("safran", "safran des Indes"),
+            ("thé", "herbal tea"), ("miel", "honeydew melon"), ("érable", "Maple Leaf"), ("huile de palme", "sucre de palme"),
+            ("artichaut", "Jerusalem artichoke"), ("châtaigne", "water chestnuts"), ("asperge", "asperges de mer"),
+            ("lait", "beurre d'érable"), ("lait", "crème de marrons"), ("lait", "maple butter"), ("lait", "haricots beurre"),
+            ("lait", "tête fromagée"), ("lait", "head cheese"), ("lait", "cream soda"), ("lait", "bean curd"),
+            ("lait", "laits de quinoa"), ("noix", "noix de Saint-Jacques"), ("noix", "noix de kola"), ("noix", "tiger nuts"),
+            ("noix", "shea nut oil"), ("blé", "semoule de maïs"), ("blé", "corn semolina"), ("blé", "sucre semoule"),
+            ("gluten", "bière d'épinette"), ("gluten", "ginger beer"), ("poisson", "caviar d'aubergine"),
+            ("poisson", "groseilles à maquereau"), ("mollusques", "oyster mushrooms"), ("crabe", "crab apple"),
+            ("morue", "code 123"), ("noix", "nute"),
+            ("caille", "lait caillé"), ("cheval", "horse mackerel"), ("clou de girofle", "garlic cloves"),
+            ("fruit de la passion", "made with passion"), ("lait", "poire Beurré Bosc"), ("lait", "custard apple"),
+            ("poisson", "roe deer"), ("lait", "miel de Franche-Comté"), ("pomme de terre", "sole frite"), ("bison", "Buffalo sauce"),
+        ])
+    }
+
+    /// The same words without the misleading part must still raise the alert.
+    func testRealFoodsNextToMisleadingNames() {
+        assertDetected([
+            ("pomme", "pommes duchesse, pomme"), ("lait", "beurre d'érable, beurre"), ("lait", "soupe à la crème de citrouille"),
+            ("lait", "almond milk chocolate"), ("lait", "crème, marrons"), ("noix", "noix de kola, noix"),
+            ("blé", "semoule de blé"), ("blé", "semoule"), ("gluten", "ginger beer, beer"), ("poisson", "caviar"),
+            ("mollusques", "oyster sauce"), ("safran", "safran des Indes, safran"), ("poivre", "menthe poivrée, poivre"),
+            ("mollusques", "noix de Saint-Jacques"), ("curcuma", "safran des Indes"), ("orange", "lentilles, oranges"),
+        ])
+    }
+
+    func testFoodsHiddenUnderAnotherName() {
+        assertDetected([
+            ("lait", "mozzarella"), ("lait", "ghee"), ("lait", "custard powder"), ("oeufs", "lait de poule"), ("oeufs", "aïoli"),
+            ("soya", "sauce teriyaki"), ("sésame", "halva"), ("blé", "panko"), ("avoine", "gruau"), ("gluten", "bière"),
+            ("poisson", "sauce Worcestershire"), ("poisson", "flounder"), ("crustacés", "scampi"), ("mollusques", "seiches"),
+            ("noix", "massepain"), ("amande", "frangipane"), ("noix", "pralinés"), ("arachides", "beurre de pinottes"),
+            ("pinottes", "peanut oil"), ("maïs", "glucose-fructose"), ("maïs", "maltodextrine"), ("maïs", "poudre à pâte"),
+            ("pomme de terre", "fécule"), ("raisin", "vinaigre balsamique"), ("raisin", "vin blanc"), ("pêche", "nectarines"),
+            ("porc", "tête fromagée"), ("boeuf", "smoked meat"), ("gélatine", "guimauves"), ("cacao", "enrobage chocolaté"),
+            ("thé", "Eau, thé, sucre"), ("THÉ", "THÉ"), ("caféine", "thé"), ("curcuma", "indian saffron"),
+            ("coriandre", "cilantro"), ("alcool", "extrait de vanille"), ("fromage", "cheddar"), ("piment", "sriracha"), ("sel", "Eau, sel"),
+        ])
+        assertClear([("thé", "the, thermal"), ("thé", "théobromine")])
+    }
+
     func testAICannotTurnPotatoesIntoApples() {
         let profiles = [profile("pomme"), Profile(id: "2", name: "Léa", allergies: ["pomme de terre"], intolerances: [])]
         let text = "Pommes de terre, huile de canola, sel"

@@ -62,45 +62,63 @@ enum AllergenCatalog {
         "amidonnier", "emmer", "engrain", "einkorn", "durum", "boulgour", "bulgur", "couscous",
         "semoule", "semolina", "seitan", "farina", "graham", "atta", "chapelure", "breadcrumbs",
         "farine enrichie", "enriched flour", "wheatmeal", "wheatgerm", "wheatgrass", "wholewheat",
+        "wheatflour", "wheatflake", "cous cous", "boulghour", "bulgar", "freekeh", "frik", "maida", "suji", "sooji",
+        "panko", "bread crumbs", "crouton", "croûton", "orzo", "udon", "matzo", "matzah", "gliadine", "gliadin",
+        "gluténine", "glutenin", "farine tout usage", "farine blanche", "all-purpose flour", "bread flour",
+        "cake flour", "pastry flour",
     ]
-    private static let barley: [String] = ["orge", "barley", "malt", "malté", "maltée", "malted"]
-    private static let rye: [String] = ["seigle", "rye", "ryebread"]
-    private static let oats: [String] = ["avoine", "oat", "oatmeal", "oatcake", "oatmilk"]
+    private static let barley: [String] = ["orge", "barley", "escourgeon", "malt", "malté", "maltée", "malted"]
+    private static let rye: [String] = ["seigle", "rye", "ryebread", "pumpernickel"]
+    private static let oats: [String] = ["avoine", "oat", "oatmeal", "oatcake", "oatmilk", "oatbran", "oatflake", "oatflour",
+                                         "gruau", "granola", "muesli"]
 
-    private static let almond: [String] = ["amande", "almond"]
-    private static let brazilNut: [String] = ["noix du brésil", "brazil nut"]
-    private static let cashew: [String] = ["cajou", "anacarde", "cashew", "anacardium"]
-    private static let hazelnut: [String] = ["noisette", "aveline", "hazelnut", "filbert"]
+    private static let almond: [String] = ["amande", "almond", "amandine", "massepain", "marzipan", "frangipane", "calisson"]
+    private static let brazilNut: [String] = ["noix du brésil", "brazil nut", "châtaigne du brésil", "noix d'amazonie"]
+    private static let cashew: [String] = ["cajou", "anacarde", "cashew", "cashewnut", "anacardium"]
+    private static let hazelnut: [String] = ["noisette", "aveline", "hazelnut", "filbert", "gianduja", "gianduia"]
     private static let macadamia: [String] = ["macadamia", "noix du queensland", "queensland nut"]
     private static let pecan: [String] = ["pacane", "pécan", "pecan"]
-    private static let pineNut: [String] = ["noix de pin", "pignon", "pignole", "pine nut", "pignolia"]
+    private static let pineNut: [String] = ["noix de pin", "pignon", "pignole", "pine nut", "pinenut", "pine kernel",
+                                            "pignolia", "pesto"]
     private static let pistachio: [String] = ["pistache", "pistachio"]
-    private static let walnut: [String] = ["noix de grenoble", "walnut"]
+    private static let walnut: [String] = ["noix de grenoble", "walnut", "cerneau", "cerneaux"]
 
-    private static let salmon: [String] = ["saumon", "salmon"]
-    private static let tuna: [String] = ["thon", "tuna"]
-    private static let cod: [String] = ["morue", "cabillaud", "cod", "codfish"]
+    private static let salmon: [String] = ["saumon", "salmon", "sockeye", "lox", "gravlax", "ikura"]
+    private static let tuna: [String] = ["thon", "tuna", "albacore", "skipjack", "thunnus", "listao", "germon"]
+    private static let cod: [String] = ["morue", "cabillaud", "cod", "codfish", "gadus", "brandade"]
     private static let otherFish: [String] = [
         "poisson", "fish", "anchois", "anchovy", "anchovies", "sardine", "hareng", "herring",
         "maquereau", "mackerel", "truite", "trout", "tilapia", "aiglefin", "haddock", "flétan",
         "halibut", "sole", "goberge", "pollock", "merlu", "hake", "pangasius", "basa", "doré jaune",
         "walleye", "mahi-mahi", "espadon", "swordfish", "surimi", "caviar", "tarama",
         "catfish", "monkfish", "whitefish", "rockfish", "sablefish", "bluefish", "lingcod", "fishmeal", "fishcake",
+        "plie", "plaice", "limande", "flounder", "turbot", "lotte", "baudroie", "anglerfish", "perche", "perch",
+        "brochet", "carpe", "carp", "dorade", "daurade", "bream", "rouget", "mulet", "mullet", "merlan", "whiting",
+        "colin", "saithe", "lieu noir", "lieu jaune", "loup de mer", "bar rayé", "sea bass", "seabass", "branzino",
+        "esturgeon", "sturgeon", "sébaste", "vivaneau", "snapper", "mérou", "grouper", "anguille", "eel", "congre",
+        "capelan", "capelin", "caplin", "éperlan", "smelt", "sprat", "pilchard", "kipper", "rollmops", "lompe",
+        "lumpfish", "omble", "arctic char", "touladi", "corégone", "barbotte", "achigan", "marlin", "requin",
+        "shark", "roussette", "bonite", "bonito", "escolar", "chinchard", "rascasse", "merluche", "john dory",
+        "églefin", "pangas", "kamaboko", "tobiko", "masago", "katsuobushi", "dashi", "bottarga", "boutargue",
+        "taramasalata", "roe", "worcestershire", "nuoc mam", "garum",
     ]
     private static let shrimp: [String] = ["crevette", "shrimp", "prawn"]
     private static let lobster: [String] = ["homard", "lobster", "langouste", "langoustine"]
-    private static let crab: [String] = ["crabe", "crab", "crabmeat", "crabstick"]
-    private static let otherCrustaceans: [String] = ["crustacé", "crustacean", "écrevisse", "crayfish", "crawfish", "krill"]
+    private static let crab: [String] = ["crabe", "crab", "crabmeat", "crabstick", "tourteau", "tourteaux", "araignée de mer"]
+    private static let otherCrustaceans: [String] = ["crustacé", "crustacean", "écrevisse", "crayfish", "crawfish", "krill",
+                                                     "scampi", "gamba", "cigale de mer"]
     private static let molluscs: [String] = [
         "mollusque", "mollusc", "mollusk", "moule", "mussel", "huître", "oyster", "pétoncle", "scallop",
         "palourde", "clam", "calmar", "encornet", "squid", "calamari", "pieuvre", "poulpe", "octopus",
         "escargot", "snail", "ormeau", "abalone", "conque", "conch", "bigorneau", "periwinkle",
         "buccin", "whelk", "cockle",
+        "seiche", "encre de sèche", "sépia", "cuttlefish", "calamar", "coquillage", "saint-jacques", "st-jacques",
+        "bulot", "praire", "ormer", "clovisse", "quahog", "vongole", "patelle", "limpet", "murex",
     ]
     private static let seafoodNames: [String] = ["fruits de mer", "shellfish", "seafood", "produits de la mer"]
 
     private static let treeNuts: [String] = [
-        ["noix", "nut", "nut meats", "nutmeat", "nutmeal"], almond, brazilNut, cashew, hazelnut, macadamia,
+        ["noix", "nut", "nut meats", "nutmeat", "nutmeal", "pralin", "praliné", "pralinée", "nougat", "turron", "baklava"], almond, brazilNut, cashew, hazelnut, macadamia,
         pecan, pineNut, pistachio, walnut,
     ].flatMap { $0 }
     private static let fish: [String] = [
@@ -109,7 +127,7 @@ enum AllergenCatalog {
     private static let crustaceans: [String] = [
         otherCrustaceans, shrimp, lobster, crab, seafoodNames,
     ].flatMap { $0 }
-    private static let glutenSources: [String] = [["gluten"], wheat, barley, rye, oats].flatMap { $0 }
+    private static let glutenSources: [String] = [["gluten", "bière", "beer", "lager", "stout"], wheat, barley, rye, oats].flatMap { $0 }
 
     // MARK: - Families
 
@@ -117,8 +135,8 @@ enum AllergenCatalog {
         // Health Canada priority allergens
         AllergenFamily(
             id: "peanut",
-            aliases: ["arachide", "beurre d'arachide", "cacahuète", "peanut", "peanut butter", "groundnut"],
-            labelTerms: ["arachide", "cacahuète", "cacahouète", "peanut", "groundnut", "ground nuts",
+            aliases: ["arachide", "pinotte", "beurre de pinotte", "beurre d'arachide", "cacahuète", "peanut", "peanut butter", "groundnut"],
+            labelTerms: ["arachide", "pinotte", "cacahuète", "cacahouète", "peanut", "groundnut", "ground nuts",
                          "arachis", "beer nuts", "goober", "mandelona", "nut meats"]),
         AllergenFamily(
             id: "treeNuts",
@@ -135,6 +153,17 @@ enum AllergenCatalog {
                 "babeurre", "buttermilk", "crème", "cream", "fromage", "cheese", "yogourt", "yaourt",
                 "yogurt", "yoghurt", "yoghourt", "kéfir", "kefir", "ghee", "laitage",
                 "milkfat", "milkshake", "butterfat", "buttercream", "butterscotch", "cheesecake", "cheeseburger",
+                "lacté", "lactée", "curd", "butyrique", "custard", "crème-dessert", "béchamel", "hollandaise",
+                "béarnaise", "chantilly", "panna cotta", "dulce de leche", "latte", "cappuccino", "tzatziki",
+                "raita", "labneh", "lassi", "ayran", "skyr", "recaldent", "simplesse", "cheddar", "mozzarella",
+                "parmesan", "parmigiano", "grana padano", "pecorino", "asiago", "ricotta", "mascarpone",
+                "bocconcini", "burrata", "feta", "brie", "camembert", "gouda", "edam", "emmental", "emmenthal",
+                "gruyère", "havarti", "provolone", "colby", "monterey jack", "pepper jack", "muenster", "munster",
+                "roquefort", "gorgonzola", "stilton", "raclette", "reblochon", "halloumi", "manchego", "jarlsberg",
+                "neufchâtel", "boursin", "fontina", "comté", "cantal", "tomme", "morbier", "livarot", "coulommiers",
+                "saint-nectaire", "saint-paulin", "époisses", "maasdam", "tilsit", "limburger",
+                "crottin de chavignol", "paneer", "panir", "quark", "queso", "fromagée", "fromagère", "petit suisse",
+                "faisselle",
             ]),
         AllergenFamily(
             id: "egg",
@@ -144,21 +173,26 @@ enum AllergenCatalog {
                 "ovalbumine", "ovalbumin", "ovomucine", "ovomucin", "ovotransferrine", "ovotransferrin",
                 "globuline", "globulin", "livétine", "livetin", "lysozyme", "vitelline", "vitellin",
                 "silicoalbuminate", "silico-albuminate", "mayonnaise", "meringue", "eggnog", "eggshell", "eggwash",
+                "lait de poule", "yolk", "omelette", "omelet", "frittata", "quiche", "sabayon", "tamago", "merengue",
+                "aïoli", "hollandaise", "béarnaise", "simplesse", "e1105",
             ]),
         AllergenFamily(
             id: "soy",
             aliases: ["soya", "soja", "fève de soya", "soy", "soybean"],
             labelTerms: ["soya", "soja", "soy", "soybean", "soyabean", "soymilk", "soynut", "tofu", "dofu", "edamame", "tempeh",
-                         "miso", "natto", "okara", "kinako", "yuba", "tamari"]),
+                         "miso", "natto", "okara", "kinako", "yuba", "tamari",
+                         "shoyu", "teriyaki", "hoisin", "soia", "mukimame", "tvp", "textured vegetable protein",
+                         "protéine végétale texturée"]),
         AllergenFamily(
             id: "sesame",
             aliases: ["sésame", "graine de sésame", "tahini", "sesame", "sesame seed"],
             labelTerms: ["sésame", "sesame", "tahini", "tahina", "tahin", "sésamol", "sesamol",
-                         "sesamolina", "sesamum", "benne", "benniseed", "gingelly", "sim sim", "til"]),
+                         "sesamolina", "sesamum", "benne", "benniseed", "gingelly", "sim sim", "til",
+                         "halva", "halvah", "gomasio", "gomashio", "dukkah", "zaatar", "za'atar", "houmous", "hummus"]),
         AllergenFamily(
             id: "mustard",
             aliases: ["moutarde", "graine de moutarde", "mustard", "mustard seed"],
-            labelTerms: ["moutarde", "mustard"]),
+            labelTerms: ["moutarde", "mustard", "mustardseed", "dijonnaise"]),
         AllergenFamily(
             id: "sulphites",
             aliases: ["sulfite", "sulphite", "dioxyde de soufre", "sulfur dioxide", "sulphur dioxide"],
