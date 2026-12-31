@@ -557,6 +557,15 @@ struct LabelMark: Equatable {
     var entries: [String]
 }
 
+/// The link behind a highlighted word: "allergiecheck://word/3".
+enum MarkLink {
+    static func url(for index: Int) -> URL? { URL(string: "allergiecheck://word/\(index)") }
+
+    static func index(of url: URL) -> Int? {
+        url.scheme == "allergiecheck" ? Int(url.lastPathComponent) : nil
+    }
+}
+
 /// The words that explain the alerts, in the order of the text. They never overlap.
 func labelMarks(in text: String, results: [DetectionResult], profiles: [Profile]) -> [LabelMark] {
     var found: [LabelMark] = []

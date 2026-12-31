@@ -61,6 +61,8 @@ struct ProductView: View {
                         .padding(.horizontal, 4)
                 }
 
+                declaredAllergens(product)
+
                 if isComplete {
                     IngredientsCard(text: text, marks: labelMarks(in: text, results: results, profiles: people), t: t)
                 }
@@ -70,7 +72,7 @@ struct ProductView: View {
                                text: text, isComplete: isComplete, t: t)
                 }
 
-                details(product)
+                labelDetails
 
                 Text(t.alwaysRead)
                     .font(.footnote)
@@ -78,14 +80,6 @@ struct ProductView: View {
                     .padding(.horizontal, 4)
             }
             .padding(16)
-        }
-        .safeAreaInset(edge: .bottom) {
-            Button(action: onScan) {
-                Label(t.scan, systemImage: "barcode.viewfinder")
-            }
-            .buttonStyle(.main)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
         }
         .navigationTitle(name)
         .toolbar {
@@ -134,7 +128,7 @@ struct ProductView: View {
     }
 
     @ViewBuilder
-    private func details(_ product: OFFProduct) -> some View {
+    private func declaredAllergens(_ product: OFFProduct) -> some View {
         let tags = (product.allergensTags ?? []).map { tag in
             tag.replacingOccurrences(of: "^[a-z]{2}:", with: "", options: .regularExpression)
                 .replacingOccurrences(of: "-", with: " ")
@@ -147,6 +141,10 @@ struct ProductView: View {
             }
             .card()
         }
+    }
+
+    @ViewBuilder
+    private var labelDetails: some View {
         if let text = flow.labelText {
             DisclosureGroup(t.labelText) {
                 Text(text)
@@ -228,63 +226,47 @@ struct ProductView: View {
 
 // MARK: - Ingredients
 
-/// The ingredients on paper: a tap on a highlighted word tells who it concerns.
+/// The ingredients on paper: a tap on a highlighted word opens its explanation.
 private struct IngredientsCard: View {
     let text: String
     let marks: [LabelMark]
     let t: Labels
 
-    @State private var selected = 0
-
-    private static let scheme = "mark"
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(t.ingredients)
-                    .font(.subheadline.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text(highlighted)
-                    .font(.title3)
-                    .lineSpacing(8)
-                    .tint(Color.primary)
-                    .environment(\.openURL, OpenURLAction { url in
-                        guard url.scheme == Self.scheme, let index = Int(url.host() ?? "") else { return .systemAction }
-                        withAnimation { selected = index }
-                        return .handled
-                    })
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.paper, in: RoundedRectangle(cornerRadius: 14))
-
-            if !marks.isEmpty {
-                explanation(marks[min(selected, marks.count - 1)])
-            }
-        }
+    private struct Selection: Identifiable {
+        let id: Int
     }
 
-    private func explanation(_ mark: LabelMark) -> some View {
-        let style: VerdictStyle = mark.isTrace ? .check : .contains
-        return HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: style.icon)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(style.color)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(t.display(text[mark.range].lowercased()))
-                    .font(.headline)
-                Text(t.watchedFor(mark))
-                if marks.count > 1 {
-                    Text(t.tapWords)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.secondary)
-                        .padding(.top, 4)
-                }
+    @State private var selection: Selection?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(t.ingredients)
+                .font(.subheadline.bold())
+                .accessibilityAddTraits(.isHeader)
+            Text(highlighted)
+                .font(.title3)
+                .lineSpacing(8)
+                .tint(Color.primary)
+                .environment(\.openURL, OpenURLAction { url in
+                    guard let index = MarkLink.index(of: url) else { return .systemAction }
+                    selection = Selection(id: index)
+                    return .handled
+                })
+            if !marks.isEmpty {
+                Text(t.tapWords)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondary)
             }
         }
-        .accessibilityElement(children: .combine)
-        .card()
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.paper, in: RoundedRectangle(cornerRadius: 14))
+        // A sheet is always in sight, even when the list of ingredients is longer than the screen
+        .sheet(item: $selection) { selection in
+            if marks.indices.contains(selection.id) {
+                MarkSheet(word: t.display(text[marks[selection.id].range].lowercased()), mark: marks[selection.id], t: t)
+            }
+        }
     }
 
     private var highlighted: AttributedString {
@@ -296,7 +278,7 @@ private struct IngredientsCard: View {
             word.backgroundColor = mark.isTrace ? Theme.markYellow : Theme.markRed
             word.foregroundColor = Color.primary
             word.font = .title3.bold()
-            word.link = URL(string: "\(Self.scheme)://\(index)")
+            word.link = MarkLink.url(for: index)
             result += word
             position = mark.range.upperBound
         }
@@ -305,7 +287,39 @@ private struct IngredientsCard: View {
     }
 }
 
+/// Why a word is highlighted.
+private struct MarkSheet: View {
+    let word: String
+    let mark: LabelMark
+    let t: Labels
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    StatusChip(title: mark.isTrace ? t.toCheck : t.contains, style: mark.isTrace ? .check : .contains)
+                    Text(t.watchedFor(mark))
+                        .font(.title3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
+            }
+            .navigationTitle(word)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(t.done) { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.height(240), .medium])
+    }
+}
+
 // MARK: - People
+
+/// People with an alert get the reasons; the others share one line.
 
 private struct PeopleCard: View {
     let people: [Profile]
@@ -316,18 +330,38 @@ private struct PeopleCard: View {
     let t: Labels
 
     var body: some View {
+        let alerts = results.filter { result in people.contains { $0.id == result.profileId } }
+        let others = people.filter { person in !alerts.contains { $0.profileId == person.id } }
+
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(people) { profile in
-                if profile.id != people.first?.id { Divider() }
-                row(profile)
+            ForEach(alerts) { result in
+                if let profile = people.first(where: { $0.id == result.profileId }) {
+                    if result.id != alerts.first?.id { Divider() }
+                    row(profile, result)
+                }
+            }
+            if !others.isEmpty {
+                if !alerts.isEmpty { Divider() }
+                line(others)
             }
         }
         .card()
     }
 
-    private func row(_ profile: Profile) -> some View {
-        let result = results.first { $0.profileId == profile.id }
-        return HStack(alignment: .top, spacing: 12) {
+    private func line(_ others: [Profile]) -> some View {
+        // Without the ingredients, silence would look like a good answer
+        let style: VerdictStyle = isComplete ? .nothing : .unknown
+        return Label {
+            Text(t.reportLine(isComplete ? t.nothingDetected : t.notChecked, others.map(\.name).joined(separator: ", ")))
+        } icon: {
+            Image(systemName: style.icon)
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(style.color)
+    }
+
+    private func row(_ profile: Profile, _ result: DetectionResult) -> some View {
+        HStack(alignment: .top, spacing: 12) {
             Avatar(name: profile.name, index: allProfiles.firstIndex { $0.id == profile.id } ?? 0)
             VStack(alignment: .leading, spacing: 6) {
                 ViewThatFits(in: .horizontal) {
@@ -351,18 +385,12 @@ private struct PeopleCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func chip(_ result: DetectionResult?) -> StatusChip {
-        guard let result else {
-            // Without the ingredients, silence would look like a good answer
-            return isComplete ? StatusChip(title: t.nothingDetected, style: .nothing)
-                : StatusChip(title: t.notChecked, style: .unknown)
-        }
-        return result.contained.isEmpty ? StatusChip(title: t.toCheck, style: .check)
+    private func chip(_ result: DetectionResult) -> StatusChip {
+        result.contained.isEmpty ? StatusChip(title: t.toCheck, style: .check)
             : StatusChip(title: t.contains, style: .contains)
     }
 
-    private func reasons(_ profile: Profile, _ result: DetectionResult?) -> [String] {
-        guard let result else { return [isComplete ? t.noWatchedName : t.noList] }
+    private func reasons(_ profile: Profile, _ result: DetectionResult) -> [String] {
         let fromAI = Set(result.aiOnlyAllergies + result.aiOnlyIntolerances)
         let contained = result.contained.removingDuplicates().map { food in
             let words = evidenceWords(evidence(for: food, profile: profile, in: text).contained, in: text)

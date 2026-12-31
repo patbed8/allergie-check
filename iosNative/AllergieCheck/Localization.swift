@@ -50,7 +50,6 @@ struct Labels {
 
     // MARK: - Camera
 
-    var scan: String { pick("Scanner", "Scan") }
     var scanAnother: String { pick("Scanner un autre produit", "Scan another product") }
     var aimBarcode: String { pick("Visez le code-barres", "Aim at the barcode") }
     var takePhoto: String { pick("Prendre la photo", "Take photo") }
@@ -147,8 +146,6 @@ struct Labels {
     var toCheck: String { pick("À vérifier", "Check") }
     var nothingDetected: String { pick("Rien détecté", "Nothing found") }
     var notChecked: String { pick("Non vérifié", "Not checked") }
-    var noWatchedName: String { pick("Aucun nom surveillé dans les ingrédients", "No watched name in the ingredients") }
-    var noList: String { pick("Liste d’ingrédients absente", "Ingredient list missing") }
     func reason(_ food: String, words: [String]) -> String { pick("\(display(food))\u{00A0}: \(words.joined(separator: ", "))", "\(display(food)): \(words.joined(separator: ", "))") }
     func traceReason(_ food: String, words: [String]) -> String {
         let named = words.isEmpty ? foundInRecord : words.joined(separator: ", ")

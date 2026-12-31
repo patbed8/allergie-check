@@ -67,6 +67,13 @@ final class ProductResultTests: XCTestCase {
         XCTAssertEqual(marks[1].entries, ["lait", "crème"])
     }
 
+    func testMarkLinks() throws {
+        for index in [0, 7, 12] {
+            XCTAssertEqual(MarkLink.index(of: try XCTUnwrap(MarkLink.url(for: index))), index)
+        }
+        XCTAssertNil(MarkLink.index(of: URL(string: "https://example.com/3")!))
+    }
+
     func testMarksNeverOverlap() {
         let person = Profile(id: "1", name: "Moi", allergies: ["lait", "soya", "blé", "gluten", "noix"], intolerances: [])
         let text = "Farine de blé, protéines de lait, lait écrémé, lécithine de soya, noix de cajou. Peut contenir : blé, lait."
