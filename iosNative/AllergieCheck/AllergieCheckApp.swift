@@ -4,52 +4,97 @@ import SwiftUI
 
 @main
 struct AllergieCheckApp: App {
-    @State private var profileStore = ProfileStore()
-    @State private var scanHistory = ScanHistoryStore()
-    @AppStorage("allergie-check-lang") private var langRaw: String = AppLanguage.fr.rawValue
+    @State private var profileStore: ProfileStore
+    @State private var history: ScanHistoryStore
+    /// One for each camera, so that a tab keeps its own result.
+    @State private var barcodeFlow: ScanFlow
+    @State private var labelFlow: ScanFlow
 
-    private var lang: Binding<AppLanguage> {
-        Binding(
-            get: { AppLanguage(rawValue: langRaw) ?? .fr },
-            set: { langRaw = $0.rawValue }
-        )
+    init() {
+        AppLanguage.keepOldDefault()
+        let profiles = ProfileStore(), history = ScanHistoryStore()
+        _profileStore = State(initialValue: profiles)
+        _history = State(initialValue: history)
+        _barcodeFlow = State(initialValue: ScanFlow(profileStore: profiles, history: history))
+        _labelFlow = State(initialValue: ScanFlow(profileStore: profiles, history: history))
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(profileStore: profileStore, lang: lang)
-                .environment(scanHistory)
+            ContentView(profileStore: profileStore, history: history, barcodeFlow: barcodeFlow, labelFlow: labelFlow)
+                .tint(Theme.accent)
         }
     }
 }
 
 struct ContentView: View {
     let profileStore: ProfileStore
-    @Binding var lang: AppLanguage
+    let history: ScanHistoryStore
+    let barcodeFlow: ScanFlow
+    let labelFlow: ScanFlow
 
-    private enum AppTab { case scanner, profiles }
-    @State private var tab = AppTab.scanner
-
-    private var t: Labels { Labels(lang: lang) }
+    @AppStorage(AppLanguage.storageKey) private var language = ""
+    @AppStorage("allergie-check-onboarding-done") private var onboardingDone = false
 
     var body: some View {
-        if !profileStore.loaded {
-            ProgressView()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        let t = Labels(lang: AppLanguage.stored(language))
+        // People who already have a profile, on this phone or in iCloud, go straight to the camera
+        if onboardingDone || !profileStore.activeProfiles.isEmpty {
+            MainTabs(profileStore: profileStore, history: history, barcodeFlow: barcodeFlow, labelFlow: labelFlow, t: t)
+                .onAppear { onboardingDone = true }
         } else {
-            TabView(selection: $tab) {
-                ScannerView(profileStore: profileStore, lang: lang, onOpenProfiles: { tab = .profiles })
-                    .tabItem {
-                        Label(t.scannerTab, systemImage: "camera")
-                    }
-                    .tag(AppTab.scanner)
-
-                ProfilesView(profileStore: profileStore, lang: $lang)
-                    .tabItem {
-                        Label(t.profilesTab, systemImage: "person.2")
-                    }
-                    .tag(AppTab.profiles)
+            OnboardingView(t: t) { name, allergies, intolerances in
+                profileStore.finishOnboarding(name: name, allergies: allergies, intolerances: intolerances)
+                onboardingDone = true
             }
         }
+    }
+}
+
+/// The three tabs stay at the bottom of every page.
+private struct MainTabs: View {
+    let profileStore: ProfileStore
+    let history: ScanHistoryStore
+    let barcodeFlow: ScanFlow
+    let labelFlow: ScanFlow
+    let t: Labels
+
+    private enum AppTab { case barcode, label, family }
+
+    @State private var tab = AppTab.barcode
+    @State private var barcodePath: [ScanRoute] = []
+    @State private var labelPath: [ScanRoute] = []
+    @State private var familyPath: [String] = []
+
+    var body: some View {
+        TabView(selection: $tab) {
+            HomeView(profileStore: profileStore, history: history, flow: barcodeFlow, t: t,
+                     isSelected: tab == .barcode, path: $barcodePath,
+                     onPhotographLabel: photographLabel, onOpenFamily: { tab = .family })
+                .tabItem { Label(t.barcodeTab, systemImage: "barcode.viewfinder") }
+                .tag(AppTab.barcode)
+
+            LabelView(profileStore: profileStore, flow: labelFlow, t: t,
+                      isSelected: tab == .label, path: $labelPath,
+                      onScan: scan, onOpenFamily: { tab = .family })
+                .tabItem { Label(t.labelTab, systemImage: "doc.text") }
+                .tag(AppTab.label)
+
+            FamilyView(profileStore: profileStore, t: t, path: $familyPath)
+                .tabItem { Label(t.family, systemImage: "person.2") }
+                .tag(AppTab.family)
+        }
+    }
+
+    private func scan() {
+        labelPath = []
+        barcodePath = []
+        tab = .barcode
+    }
+
+    private func photographLabel() {
+        barcodePath = []
+        labelPath = []
+        tab = .label
     }
 }

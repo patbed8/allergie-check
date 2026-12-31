@@ -151,20 +151,26 @@ struct OFFProduct: Codable, Equatable {
         case tracesTags = "traces_tags"
     }
 
+    /// Open Food Facts often sends an empty French name.
     var displayName: String {
-        productNameFr ?? productName ?? ""
+        [productNameFr, productName]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
     }
 }
 
-// MARK: - Scan Result (recent scans)
+// MARK: - Scan Result (history)
 
-struct ScanResult: Identifiable, Codable {
+struct ScanResult: Identifiable, Codable, Equatable {
     let id: String
     let barcode: String
     let productName: String
     let source: ScanSource
     let scannedAt: Date
     let productData: OFFProduct?
+    /// What the AI answered for this product, so that the history shows the same result as the scan.
+    /// Missing from older saved scans.
+    var aiFound: [String]? = nil
 
     enum ScanSource: String, Codable {
         case barcode, ocr

@@ -19,7 +19,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Allergie Check uses the camera to scan barcodes and food labels.</string>
+	<string>La caméra lit les codes-barres et les étiquettes des produits. / The camera reads barcodes and food labels.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

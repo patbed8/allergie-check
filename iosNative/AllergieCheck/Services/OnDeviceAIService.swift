@@ -29,8 +29,7 @@ struct OnDeviceAIService {
     /// Returns the model's raw answer: mergeWithAIFindings checks it against the text.
     static func analyzeWithAppleIntelligence(
         ingredientsText: String,
-        profiles: [Profile],
-        barcode: String? = nil
+        profiles: [Profile]
     ) async -> [String] {
         #if canImport(FoundationModels)
         if #available(iOS 26, *) {
@@ -77,7 +76,6 @@ struct OnDeviceAIService {
 
                 let response = try await session.respond(to: prompt)
                 let text = response.content
-                print("🤖 AI response [\(barcode ?? "ocr")]: \(text)")
 
                 // Strip markdown code fences if present (e.g. ```json ... ```)
                 var jsonText = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -174,14 +172,5 @@ struct OnDeviceAIService {
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
         return extracted.isEmpty ? nil : extracted
-    }
-}
-
-// MARK: - Array helper
-
-extension Array where Element: Hashable {
-    func removingDuplicates() -> [Element] {
-        var seen = Set<Element>()
-        return filter { seen.insert($0).inserted }
     }
 }

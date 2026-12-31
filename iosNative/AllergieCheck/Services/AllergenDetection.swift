@@ -536,3 +536,68 @@ func mergeWithAIFindings(
         return result.hasDetections ? result : nil
     }
 }
+
+// MARK: - Whole product
+
+/// The result for a product: the keywords, plus what the AI found when the text confirms it.
+func checkProduct(_ product: OFFProduct, aiFound: [String] = [], profiles: [Profile]) -> [DetectionResult] {
+    let results = detectAllProfiles(profiles, ingredientsText: product.ingredientsText,
+                                    allergenTags: product.allergensTags, tracesTags: product.tracesTags)
+    guard !aiFound.isEmpty else { return results }
+    return mergeWithAIFindings(keywordResults: results, aiDetected: aiFound, profiles: profiles,
+                               ingredientsText: product.ingredientsText ?? "")
+}
+
+/// A word to highlight in the ingredients, with everyone it concerns.
+struct LabelMark: Equatable {
+    var range: Range<String.Index>
+    /// Named only in a "may contain" statement.
+    let isTrace: Bool
+    var people: [String]
+    var entries: [String]
+}
+
+/// The words that explain the alerts, in the order of the text. They never overlap.
+func labelMarks(in text: String, results: [DetectionResult], profiles: [Profile]) -> [LabelMark] {
+    var found: [LabelMark] = []
+    for result in results {
+        guard let profile = profiles.first(where: { $0.id == result.profileId }) else { continue }
+        func add(_ ranges: [Range<String.Index>], _ entry: String, isTrace: Bool) {
+            found += ranges.map { LabelMark(range: $0, isTrace: isTrace, people: [profile.name], entries: [entry]) }
+        }
+        for entry in result.contained.removingDuplicates() {
+            let words = evidence(for: entry, profile: profile, in: text)
+            add(words.contained, entry, isTrace: false)
+            if profile.alertTraces { add(words.traces, entry, isTrace: true) }
+        }
+        for entry in result.traces.removingDuplicates() {
+            add(evidence(for: entry, profile: profile, in: text).traces, entry, isTrace: true)
+        }
+    }
+
+    // Longer names first, so that "beurre d'arachide" is not cut by "beurre"
+    let sorted = found.enumerated().sorted { first, second in
+        let lengths = (text[first.element.range].count, text[second.element.range].count)
+        return lengths.0 == lengths.1 ? first.offset < second.offset : lengths.0 > lengths.1
+    }.map(\.element)
+
+    var marks: [LabelMark] = []
+    for mark in sorted {
+        if let index = marks.firstIndex(where: { $0.range.overlaps(mark.range) }) {
+            marks[index].people = (marks[index].people + mark.people).removingDuplicates()
+            marks[index].entries = (marks[index].entries + mark.entries).removingDuplicates()
+        } else {
+            marks.append(mark)
+        }
+    }
+    return marks.sorted { $0.range.lowerBound < $1.range.lowerBound }
+}
+
+// MARK: - Array helper
+
+extension Array where Element: Hashable {
+    func removingDuplicates() -> [Element] {
+        var seen = Set<Element>()
+        return filter { seen.insert($0).inserted }
+    }
+}

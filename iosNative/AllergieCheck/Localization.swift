@@ -4,131 +4,275 @@ import Foundation
 
 enum AppLanguage: String, Codable, CaseIterable {
     case fr, en
+
+    static let storageKey = "allergie-check-lang"
+
+    static var current: AppLanguage { stored(UserDefaults.standard.string(forKey: storageKey) ?? "") }
+
+    /// An empty value follows the phone.
+    static func stored(_ value: String) -> AppLanguage { AppLanguage(rawValue: value) ?? ofPhone }
+
+    /// Versions before 0.9 were in French until another choice was made: keep it that way for them.
+    static func keepOldDefault() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: storageKey) == nil else { return }
+        let isUpdate = defaults.data(forKey: ProfileStore.storageKey) != nil
+        defaults.set(isUpdate ? AppLanguage.fr.rawValue : "", forKey: storageKey)
+    }
+
+    /// The language of the phone, for people who did not choose one in the app.
+    static var ofPhone: AppLanguage {
+        Locale.preferredLanguages.first?.hasPrefix("fr") == true ? .fr : .en
+    }
 }
 
 struct Labels {
     let lang: AppLanguage
 
-    // MARK: - Scanner
-
-    var scanPrompt: String { lang == .fr ? "Appuyez pour scanner" : "Tap to scan" }
-    var scanBtn: String { lang == .fr ? "Scanner un produit" : "Scan a product" }
-    var ocrBtn: String { lang == .fr ? "Photographier l'étiquette" : "Photograph a label" }
-    var cancel: String { lang == .fr ? "Annuler" : "Cancel" }
-    var retry: String { lang == .fr ? "Réessayer" : "Try again" }
-    var loading: String { lang == .fr ? "Analyse en cours…" : "Scanning..." }
-    var ocrLoading: String { lang == .fr ? "Lecture de l'étiquette…" : "Reading label..." }
-    var notFoundTitle: String { lang == .fr ? "Produit introuvable" : "Product not found" }
-    var notFoundSubtitle: String { lang == .fr ? "Ce produit n'existe pas dans la base de données. Vous pouvez photographier l'étiquette pour analyser les ingrédients." : "This product doesn't exist in the database. You can photograph the label to analyze ingredients." }
-    var networkErrorTitle: String { lang == .fr ? "Erreur réseau" : "Network error" }
-    var networkErrorSubtitle: String { lang == .fr ? "Impossible de joindre le serveur. Vérifiez votre connexion internet ou photographiez l'étiquette pour analyser les ingrédients hors ligne." : "Cannot reach the server. Check your internet connection or photograph the label to analyze ingredients offline." }
-    var unknownProduct: String { lang == .fr ? "Produit sans nom" : "Unknown product" }
-    var ocrProductName: String { lang == .fr ? "Produit scanné" : "Scanned product" }
-    var ingredients: String { lang == .fr ? "Ingrédients" : "Ingredients" }
-    var declaredAllergens: String { lang == .fr ? "Allergènes déclarés" : "Declared allergens" }
-    var ocrExtractedText: String { lang == .fr ? "Texte extrait" : "Extracted text" }
-    var ocrTextHide: String { lang == .fr ? "Masquer" : "Hide" }
-    var ocrTextShow: String { lang == .fr ? "Afficher" : "Show" }
-    var ocrPhotoTitle: String { lang == .fr ? "Photo de l'étiquette" : "Label photo" }
-    var unavailable: String { lang == .fr ? "Non disponible" : "Not available" }
-    var none: String { lang == .fr ? "Aucun" : "None" }
-    var scanAdvice: String { lang == .fr ? "Lisez toujours l'étiquette avant de consommer." : "Always read the label before eating." }
-    func verdictContains(_ names: String) -> String { lang == .fr ? "Contient : \(names)" : "Contains: \(names)" }
-    var verdictCheck: String { lang == .fr ? "À vérifier" : "Check the label" }
-    func mayContain(_ names: String) -> String { lang == .fr ? "Peut contenir : \(names)" : "May contain: \(names)" }
-    var verdictNothing: String { lang == .fr ? "Rien détecté" : "Nothing detected" }
-    func nothingFor(_ names: String) -> String { lang == .fr ? "Rien détecté pour : \(names)" : "Nothing detected for: \(names)" }
-    var verdictNoIngredients: String { lang == .fr ? "La liste d'ingrédients est absente de la fiche de ce produit." : "The ingredient list is missing from this product's record." }
-    var verdictNoProfile: String { lang == .fr ? "Qui surveiller ?" : "Who are we checking for?" }
-    var verdictNoProfileDetail: String { lang == .fr ? "Ce produit n'a pas été vérifié : aucun profil n'a d'allergie ou d'intolérance." : "This product was not checked: no profile has an allergy or intolerance." }
-    var openProfiles: String { lang == .fr ? "Remplir un profil" : "Set up a profile" }
-    func foundWords(_ words: [String]) -> String {
-        let list = words.map { lang == .fr ? "«\u{00A0}\($0)\u{00A0}»" : "“\($0)”" }.joined(separator: ", ")
-        return lang == .fr ? "Sur l'étiquette : \(list)" : "On the label: \(list)"
-    }
-    var foundInRecord: String { lang == .fr ? "Déclaré dans la fiche Open Food Facts" : "Declared in the Open Food Facts record" }
-    var foundByAI: String { lang == .fr ? "Repéré par l'IA" : "Found by AI" }
-    var scanAgain: String { lang == .fr ? "Scanner à nouveau" : "Scan again" }
-    var backHome: String { lang == .fr ? "Retour" : "Back" }
-    var permissionTitle: String { lang == .fr ? "Accès à la caméra refusé" : "Camera access denied" }
-    var permissionMessage: String { lang == .fr ? "Allergie Check utilise la caméra pour lire les codes-barres et les étiquettes. Autorisez l'accès dans Réglages." : "Allergie Check uses the camera to read barcodes and labels. Allow access in Settings." }
-    var permissionBtn: String { lang == .fr ? "Ouvrir Réglages" : "Open Settings" }
-    var flash: String { lang == .fr ? "Lampe" : "Flashlight" }
-    func onOff(_ on: Bool) -> String { on ? (lang == .fr ? "Allumée" : "On") : (lang == .fr ? "Éteinte" : "Off") }
-    var takePhoto: String { lang == .fr ? "Prendre la photo" : "Take photo" }
-    var aimBarcode: String { lang == .fr ? "Placez le code-barres dans le cadre" : "Place the barcode inside the frame" }
-    var close: String { lang == .fr ? "Fermer" : "Close" }
-    var recentTitle: String { lang == .fr ? "Produits récents" : "Recent products" }
-    var today: String { lang == .fr ? "Aujourd'hui" : "Today" }
-    var yesterday: String { lang == .fr ? "Hier" : "Yesterday" }
-    var ocrSourceLabel: String { "OCR" }
-    var barcodeSourceLabel: String { lang == .fr ? "Code-barres" : "Barcode" }
-    var ocrErrorEmpty: String { lang == .fr ? "Aucun texte détecté sur l'image. Essayez avec une meilleure photo." : "No text detected in the image. Try a clearer photo." }
-    var ocrErrorFailed: String { lang == .fr ? "Échec de la lecture. Essayez à nouveau." : "Reading failed. Please try again." }
-    var noIngredientsTitle: String { lang == .fr ? "Ingrédients non disponibles" : "Ingredients not available" }
-    var noIngredientsSuggest: String { lang == .fr ? "Photographiez l'étiquette pour analyser les ingrédients." : "Photograph the label to analyze ingredients." }
-
-    // MARK: - Profiles
-
-    var myProfile: String { lang == .fr ? "Mon profil" : "My profile" }
-    var family: String { lang == .fr ? "Famille" : "Family" }
-    var language: String { lang == .fr ? "Langue" : "Language" }
-    var editName: String { lang == .fr ? "Modifier le nom" : "Edit name" }
-    var saveName: String { lang == .fr ? "Enregistrer" : "Save" }
-    var addProfile: String { lang == .fr ? "Ajouter un membre" : "Add a member" }
-    var addProfilePlaceholder: String { lang == .fr ? "Nom (ex. Ma femme)" : "Name (e.g. My wife)" }
-    var save: String { lang == .fr ? "Ajouter" : "Add" }
-    var deleteProfile: String { lang == .fr ? "Supprimer" : "Delete" }
-    var allergyPlaceholder: String { lang == .fr ? "Ex. arachides, gluten…" : "E.g. peanuts, gluten…" }
-    var intolerancePlaceholder: String { lang == .fr ? "Ex. lactose, fructose…" : "E.g. lactose, fructose…" }
-    var noAllergies: String { lang == .fr ? "Aucune allergie configurée." : "No allergies configured." }
-    var noIntolerances: String { lang == .fr ? "Aucune intolérance configurée." : "No intolerances configured." }
-    var addAllergy: String { lang == .fr ? "Allergie" : "Allergy" }
-    var addIntolerance: String { lang == .fr ? "Intolérance" : "Intolerance" }
-    var allergies: String { lang == .fr ? "Allergies" : "Allergies" }
-    var intolerances: String { lang == .fr ? "Intolérances" : "Intolerances" }
-    var synonymsTitle: String { lang == .fr ? "Noms dérivés" : "Derived names" }
-    var synonymsSubtitle: String { "FR · EN" }
-    var namesFixedNote: String { lang == .fr ? "Allergène prioritaire de Santé Canada : ces noms sont toujours surveillés. Vous pouvez en ajouter." : "Health Canada priority allergen: these names are always checked. You can add more." }
-    var namesBaseNote: String { lang == .fr ? "Touchez un nom pour le retirer. Un nom retiré n'est plus détecté." : "Tap a name to remove it. A removed name is no longer detected." }
-    var namesUnknownNote: String { lang == .fr ? "Ce mot n'est pas dans la base. Seuls ce mot et les noms que vous ajoutez seront détectés." : "This word is not in the database. Only this word and the names you add will be detected." }
-    var namesUnknownShort: String { lang == .fr ? "Absent de la base : seul ce mot est détecté" : "Not in the database: only this word is detected" }
-    var namesMine: String { lang == .fr ? "Ajoutés par vous" : "Added by you" }
-    var namesRemoved: String { lang == .fr ? "Retirés (touchez pour rétablir)" : "Removed (tap to restore)" }
-    var namesAddPlaceholder: String { lang == .fr ? "Ajouter un nom" : "Add a name" }
-    var namesSuggest: String { lang == .fr ? "Demander des suggestions à l'IA" : "Ask AI for suggestions" }
-    var namesSuggesting: String { lang == .fr ? "Recherche de suggestions…" : "Looking for suggestions…" }
-    var namesSuggestions: String { lang == .fr ? "Suggestions de l'IA" : "AI suggestions" }
-    var namesSuggestionsNote: String { lang == .fr ? "L'IA peut se tromper. Touchez seulement les noms dont vous êtes certain; les autres ne seront pas utilisés." : "AI can be wrong. Tap only the names you are sure of; the others will not be used." }
-    var namesNoSuggestions: String { lang == .fr ? "Aucune suggestion pour ce mot." : "No suggestions for this word." }
-    var namesIncomplete: String { lang == .fr ? "Cette liste peut être incomplète. Lisez toujours l'étiquette." : "This list may be incomplete. Always read the label." }
-    var namesSource: String { lang == .fr ? "Noms adaptés d'Open Food Facts (licence ODbL)" : "Names adapted from Open Food Facts (ODbL licence)" }
-    var tracesToggle: String { lang == .fr ? "Alerter pour « Peut contenir »" : "Alert for “May contain”" }
-    var tracesNote: String { lang == .fr ? "Si cette option est désactivée, les mentions « Peut contenir » et les traces sont ignorées pour cette personne." : "When this is off, “May contain” statements and traces are ignored for this person." }
-    var noFamily: String { lang == .fr ? "Aucun membre de la famille." : "No family members." }
-    var back: String { lang == .fr ? "Retour" : "Back" }
-    var deleteConfirmTitle: String { lang == .fr ? "Supprimer" : "Delete" }
-    var deleteConfirmMessage: String { lang == .fr ? "Voulez-vous vraiment supprimer ce profil ?" : "Are you sure you want to delete this profile?" }
-    var deleteConfirmOk: String { lang == .fr ? "Supprimer" : "Delete" }
-    var deleteConfirmCancel: String { lang == .fr ? "Annuler" : "Cancel" }
-
-    func items(_ n: Int) -> String { lang == .fr ? "\(n) élément(s)" : "\(n) item(s)" }
-    func members(_ n: Int) -> String { lang == .fr ? "\(n) membre(s)" : "\(n) member(s)" }
+    private func pick(_ fr: String, _ en: String) -> String { lang == .fr ? fr : en }
 
     // MARK: - Tabs
 
-    var scannerTab: String { "Scanner" }
-    var profilesTab: String { lang == .fr ? "Profils" : "Profiles" }
+    var barcodeTab: String { pick("Code-barres", "Barcode") }
+    var labelTab: String { pick("Étiquette", "Label") }
+    var family: String { pick("Famille", "Family") }
 
-    // MARK: - Date formatting
+    // MARK: - Common words
 
-    func formatDate(_ date: Date) -> String {
+    var cancel: String { pick("Annuler", "Cancel") }
+    var close: String { pick("Fermer", "Close") }
+    var done: String { pick("Terminé", "Done") }
+    var edit: String { pick("Modifier", "Edit") }
+    var delete: String { pick("Supprimer", "Delete") }
+    var back: String { pick("Retour", "Back") }
+    var next: String { pick("Continuer", "Continue") }
+    var save: String { pick("Enregistrer", "Save") }
+
+    // MARK: - Camera
+
+    var scan: String { pick("Scanner", "Scan") }
+    var scanAnother: String { pick("Scanner un autre produit", "Scan another product") }
+    var aimBarcode: String { pick("Visez le code-barres", "Aim at the barcode") }
+    var takePhoto: String { pick("Prendre la photo", "Take photo") }
+    var aimLabel: String { pick("Cadrez la liste d’ingrédients", "Frame the ingredient list") }
+    var photographLabel: String { pick("Photographier l’étiquette", "Photograph the label") }
+    var torch: String { pick("Lampe", "Flashlight") }
+    func onOff(_ on: Bool) -> String { on ? pick("Allumée", "On") : pick("Éteinte", "Off") }
+    var cameraDeniedTitle: String { pick("La caméra n’est pas autorisée", "Camera access is off") }
+    var cameraDeniedText: String { pick("Autorisez-la dans Réglages pour lire un code-barres ou une étiquette.", "Allow it in Settings to read a barcode or a label.") }
+    var openSettings: String { pick("Ouvrir Réglages", "Open Settings") }
+
+    // MARK: - Who to check for
+
+    var everyone: String { pick("Tout le monde", "Everyone") }
+    var nobody: String { pick("Pour qui vérifier?", "Check for whom?") }
+    func people(_ count: Int) -> String { pick("\(count) personnes", "\(count) people") }
+    var checkFor: String { pick("Vérifier pour", "Check for") }
+    func checkFor(_ who: String) -> String { pick("Vérifier pour : \(who)", "Check for: \(who)") }
+    var checkForNote: String { pick("Les résultats et l’historique tiennent compte seulement des personnes cochées.", "Results and history only take the selected people into account.") }
+    var choosePeople: String { pick("Choisir les personnes", "Choose people") }
+
+    // MARK: - History
+
+    var history: String { pick("Historique", "History") }
+    var seeAll: String { pick("Tout voir", "See all") }
+    var historyEmpty: String { pick("Aucun produit vérifié", "No products checked") }
+    var historyEmptyText: String { pick("Les produits que vous scannez s’ajoutent ici.", "The products you scan appear here.") }
+    var historyNote: String { pick("Les produits restent ici 3 mois, puis s’effacent. Pour en supprimer un avant, touchez Modifier ou glissez-le vers la gauche.", "Products stay here for 3 months, then they are deleted. To delete one sooner, tap Edit or swipe it left.") }
+    var historySearch: String { pick("Chercher un produit", "Search for a product") }
+    var historyNoMatch: String { pick("Aucun produit trouvé", "No products found") }
+    var all: String { pick("Tous", "All") }
+    func deleted(_ name: String) -> String { pick("\(name) : supprimé", "\(name): deleted") }
+
+    // MARK: - Product
+
+    var loadingProduct: String { pick("Recherche du produit…", "Looking up the product…") }
+    var loadingLabel: String { pick("Lecture de l’étiquette…", "Reading the label…") }
+    var unknownProduct: String { pick("Produit sans nom", "Unnamed product") }
+    var ocrProductName: String { pick("Étiquette photographiée", "Photographed label") }
+    var ingredients: String { pick("Ingrédients", "Ingredients") }
+    var unavailable: String { pick("Non disponibles", "Not available") }
+    var declaredAllergens: String { pick("Allergènes déclarés dans la fiche", "Allergens declared in the record") }
+    var labelText: String { pick("Texte lu sur l’étiquette", "Text read on the label") }
+    var labelPhoto: String { pick("Photo de l’étiquette", "Label photo") }
+    var alwaysRead: String { pick("Lisez toujours l’étiquette avant de consommer.", "Always read the label before eating.") }
+
+    var notFoundTitle: String { pick("Produit introuvable", "Product not found") }
+    var notFoundText: String { pick("Ce code-barres n’est pas dans Open Food Facts. Photographiez la liste d’ingrédients pour vérifier le produit quand même.", "This barcode is not in Open Food Facts. Photograph the ingredient list to check the product anyway.") }
+    var networkTitle: String { pick("Connexion impossible", "Cannot connect") }
+    var networkText: String { pick("Vérifiez votre connexion Internet, ou photographiez la liste d’ingrédients : cela fonctionne hors ligne.", "Check your Internet connection, or photograph the ingredient list: that works offline.") }
+    var noTextTitle: String { pick("Aucun texte lu", "No text found") }
+    var noTextText: String { pick("Reprenez la photo de plus près, avec un bon éclairage.", "Take the photo again, closer and in good light.") }
+    var unreadableTitle: String { pick("Lecture impossible", "Reading failed") }
+    var unreadableText: String { pick("La photo n’a pas pu être lue. Essayez de nouveau.", "The photo could not be read. Please try again.") }
+    var retry: String { pick("Réessayer", "Try again") }
+
+    // MARK: - Verdict
+
+    func title(_ verdict: Verdict) -> String {
+        switch verdict {
+        case .contains(let foods): sentence(foods, fr: "Contient", en: "Contains")
+        case .mayContain(let foods): sentence(foods, fr: "Peut contenir", en: "May contain")
+        case .nothing: pick("Rien détecté", "Nothing detected")
+        case .noIngredients: pick("À vérifier", "Check the label")
+        case .noProfile: pick("Non vérifié", "Not checked")
+        }
+    }
+
+    /// What the title does not say. Nil when everything is on the page already.
+    func detail(_ verdict: Verdict) -> String? {
+        switch verdict {
+        case .contains, .mayContain, .nothing: nil
+        case .noIngredients: ingredientsMissing
+        case .noProfile: pick("Aucune personne choisie n’a d’aliment à surveiller.", "None of the selected people has a food to avoid.")
+        }
+    }
+
+    var ingredientsMissing: String { pick("La liste d’ingrédients est absente de la fiche. Photographiez l’étiquette pour vérifier ce produit.", "The ingredient list is missing from the record. Photograph the label to check this product.") }
+
+    /// "Contient du lait et des œufs". Other words have no known gender: "Contient : pomme, kiwi".
+    private func sentence(_ foods: [String], fr: String, en: String) -> String {
+        guard lang == .fr else { return "\(en) \(list(foods.map { CommonAllergen.named($0)?.en.lowercased() ?? $0 }))" }
+        let known = foods.compactMap { CommonAllergen.named($0)?.frAfterContains }
+        return known.count == foods.count ? "\(fr) \(list(known))" : "\(fr)\u{00A0}: \(foods.joined(separator: ", "))"
+    }
+
+    /// "a, b et c"
+    func list(_ items: [String]) -> String {
+        guard items.count > 1, let last = items.last else { return items.first ?? "" }
+        return items.dropLast().joined(separator: ", ") + pick(" et ", " and ") + last
+    }
+
+    var contains: String { pick("Contient", "Contains") }
+    var toCheck: String { pick("À vérifier", "Check") }
+    var nothingDetected: String { pick("Rien détecté", "Nothing found") }
+    var notChecked: String { pick("Non vérifié", "Not checked") }
+    var noWatchedName: String { pick("Aucun nom surveillé dans les ingrédients", "No watched name in the ingredients") }
+    var noList: String { pick("Liste d’ingrédients absente", "Ingredient list missing") }
+    func reason(_ food: String, words: [String]) -> String { pick("\(display(food))\u{00A0}: \(words.joined(separator: ", "))", "\(display(food)): \(words.joined(separator: ", "))") }
+    func traceReason(_ food: String, words: [String]) -> String {
+        let named = words.isEmpty ? foundInRecord : words.joined(separator: ", ")
+        return pick("\(display(food)), traces possibles\u{00A0}: \(named)", "\(display(food)), possible traces: \(named)")
+    }
+    var foundInRecord: String { pick("déclaré dans la fiche Open Food Facts", "declared in the Open Food Facts record") }
+    var foundByAI: String { pick("repéré par l’IA", "found by AI") }
+    func watchedFor(_ mark: LabelMark) -> String {
+        let foods = list(mark.entries.map { $0.lowercased() })
+        let people = list(mark.people)
+        return (mark.isTrace ? pick("Risque de traces. ", "Possible traces. ") : "")
+            + pick("Surveillé pour \(people) (\(foods)).", "Watched for \(people) (\(foods)).")
+    }
+    var tapWords: String { pick("Touchez un mot surligné pour savoir pourquoi.", "Tap a highlighted word to see why.") }
+
+    // MARK: - Error report
+
+    var report: String { pick("Signaler une erreur", "Report a problem") }
+    var reportText: String { pick("L’app prépare un courriel que vous relisez avant de l’envoyer. L’alerte reste affichée.", "The app prepares an email that you review before sending. The alert stays on screen.") }
+    func reportReason(_ reason: ErrorReport.Reason) -> String {
+        switch reason {
+        case .falseAlert: pick("Alerte de trop", "Unneeded alert")
+        case .missedAllergen: pick("Allergène manqué", "Missed allergen")
+        case .wrongProduct: pick("Mauvais produit", "Wrong product")
+        }
+    }
+    var openRecord: String { pick("Corriger la fiche Open Food Facts", "Fix the Open Food Facts record") }
+    var reportReasonLabel: String { pick("Raison", "Reason") }
+    var reportProduct: String { pick("Produit", "Product") }
+    var reportResult: String { pick("Résultat affiché", "Result shown") }
+    var reportFoods: String { pick("Aliments en cause", "Foods concerned") }
+    var reportMissed: String { pick("Aliment manqué (à préciser)", "Missed food (please specify)") }
+    var reportComment: String { pick("Votre commentaire", "Your comment") }
+    func reportLine(_ name: String, _ value: String) -> String { pick("\(name) : \(value)", "\(name): \(value)") }
+    var noMailTitle: String { pick("Aucune app de courriel", "No email app") }
+    var noMailText: String { pick("Écrivez à \(ErrorReport.address) en indiquant le produit et le problème.", "Write to \(ErrorReport.address) with the product and the problem.") }
+
+    // MARK: - Profiles
+
+    /// "arachides" is stored in lowercase and shown as "Arachides".
+    func display(_ food: String) -> String { food.prefix(1).uppercased() + food.dropFirst() }
+
+    func name(_ allergen: CommonAllergen) -> String { pick(allergen.fr, allergen.en) }
+
+    var defaultName: String { pick("Moi", "Me") }
+    var addPerson: String { pick("Ajouter une personne", "Add a person") }
+    var firstName: String { pick("Prénom", "First name") }
+    var rename: String { pick("Modifier le nom", "Edit name") }
+    var deletePerson: String { pick("Supprimer cette personne", "Delete this person") }
+    func deletePersonText(_ name: String) -> String { pick("Les aliments surveillés pour \(name) seront effacés, aussi sur vos autres appareils.", "The foods watched for \(name) will be deleted, on your other devices too.") }
+    var allergy: String { pick("Allergie", "Allergy") }
+    var intolerance: String { pick("Intolérance", "Intolerance") }
+    func kinds(of profile: Profile) -> String {
+        let kinds = (profile.allergies.isEmpty ? [] : [allergy]) + (profile.intolerances.isEmpty ? [] : [intolerance])
+        return kinds.isEmpty ? noFood : list(kinds)
+    }
+    var noFood: String { pick("Aucun aliment à surveiller", "No food to avoid") }
+    var toWatch: String { pick("À surveiller", "Foods to avoid") }
+    var addFood: String { pick("Ajouter un aliment", "Add a food") }
+    var kind: String { pick("Type", "Type") }
+    var otherFood: String { pick("Écrire un autre aliment", "Type another food") }
+    func add(_ food: String) -> String { pick("Ajouter «\u{00A0}\(food)\u{00A0}»", "Add “\(food)”") }
+    var commonNote: String { pick("Selon la liste de Santé Canada. Touchez de nouveau un aliment pour le retirer.", "Based on Health Canada’s list. Tap a food again to remove it.") }
+    var alsoWatched: String { pick("Aussi surveillés", "Also watched") }
+    var removeFood: String { pick("Retirer cet aliment", "Remove this food") }
+    var tracesToggle: String { pick("Alerter pour les traces", "Alert for traces") }
+    var tracesNote: String { pick("Mentions «\u{00A0}Peut contenir\u{00A0}»", "“May contain” statements") }
+
+    // MARK: - Watched names
+
+    var namesFixedNote: String { pick("Allergène prioritaire de Santé Canada : ces noms sont toujours surveillés. Vous pouvez en ajouter.", "Health Canada priority allergen: these names are always checked. You can add more.") }
+    var namesBaseNote: String { pick("Touchez un nom pour le retirer. Un nom retiré n’est plus détecté.", "Tap a name to remove it. A removed name is no longer detected.") }
+    var namesUnknownNote: String { pick("Ce mot n’est pas dans la base. Seuls ce mot et les noms que vous ajoutez seront détectés.", "This word is not in the database. Only this word and the names you add will be detected.") }
+    var namesUnknownShort: String { pick("Absent de la base : seul ce mot est détecté", "Not in the database: only this word is detected") }
+    var namesMine: String { pick("Ajoutés par vous", "Added by you") }
+    var namesRemoved: String { pick("Retirés (touchez pour rétablir)", "Removed (tap to restore)") }
+    var namesAdd: String { pick("Ajouter un nom", "Add a name") }
+    var namesSuggest: String { pick("Demander des suggestions à l’IA", "Ask AI for suggestions") }
+    var namesSuggesting: String { pick("Recherche de suggestions…", "Looking for suggestions…") }
+    var namesSuggestions: String { pick("Suggestions de l’IA", "AI suggestions") }
+    var namesSuggestionsNote: String { pick("L’IA peut se tromper. Touchez seulement les noms dont vous êtes certain; les autres ne seront pas utilisés.", "AI can be wrong. Tap only the names you are sure of; the others will not be used.") }
+    var namesNoSuggestions: String { pick("Aucune suggestion pour ce mot.", "No suggestions for this word.") }
+    var namesIncomplete: String { pick("Cette liste peut être incomplète. Lisez toujours l’étiquette.", "This list may be incomplete. Always read the label.") }
+    var namesSource: String { pick("Noms adaptés d’Open Food Facts (licence ODbL)", "Names adapted from Open Food Facts (ODbL licence)") }
+
+    // MARK: - Settings
+
+    var settings: String { pick("Réglages", "Settings") }
+    var language: String { pick("Langue", "Language") }
+    var languageOfPhone: String { pick("Téléphone", "Phone") }
+    var sources: String { pick("Données : Open Food Facts et liste des allergènes prioritaires de Santé Canada.", "Data: Open Food Facts and Health Canada’s list of priority allergens.") }
+    func version(_ number: String) -> String { "Version \(number)" }
+
+    // MARK: - First launch
+
+    var welcomeTitle: String { pick("Bienvenue dans Allergie Check", "Welcome to Allergie Check") }
+    var welcomeText: String { pick("L’app lit la liste d’ingrédients et signale ce que votre famille doit éviter.", "The app reads the ingredient list and points out what your family must avoid.") }
+    var welcomeScan: String { pick("Scannez", "Scan") }
+    var welcomeScanText: String { pick("Un code-barres ou une photo de l’étiquette.", "A barcode or a photo of the label.") }
+    var welcomePeople: String { pick("Vérifiez pour chacun", "Check for everyone") }
+    var welcomePeopleText: String { pick("Allergies et intolérances de chaque personne.", "Each person’s allergies and intolerances.") }
+    var welcomeRead: String { pick("Lisez toujours l’étiquette", "Always read the label") }
+    var welcomeReadText: String { pick("L’app aide à repérer, mais ne garantit pas qu’un produit est sans danger.", "The app helps you spot foods, but does not guarantee that a product is safe.") }
+    var start: String { pick("Commencer", "Get started") }
+    var whoTitle: String { pick("Pour qui vérifiez-vous?", "Who are you checking for?") }
+    var whoText: String { pick("Commencez par une personne. Vous pourrez en ajouter d’autres dans Famille.", "Start with one person. You can add others in Family.") }
+    var whoNote: String { pick("Un surnom convient aussi. Si le champ reste vide, le profil s’appellera «\u{00A0}Moi\u{00A0}».", "A nickname works too. If you leave this empty, the profile will be named “Me”.") }
+    var avoidTitle: String { pick("Que faut-il éviter?", "What must be avoided?") }
+    var avoidText: String { pick("Touchez les aliments à surveiller. Vous pourrez changer cette liste en tout temps.", "Tap the foods to watch for. You can change this list at any time.") }
+    var cameraTitle: String { pick("La caméra sert à lire les produits", "The camera reads the products") }
+    var cameraText: String { pick("Elle lit le code-barres ou l’étiquette. L’app ne conserve pas vos photos.", "It reads the barcode or the label. The app does not keep your photos.") }
+    var cameraAsk: String { pick("iOS demandera votre autorisation", "iOS will ask for your permission") }
+    var cameraAskText: String { pick("Vous pourrez la modifier plus tard dans Réglages.", "You can change it later in Settings.") }
+    func step(_ number: Int, of total: Int) -> String { pick("Étape \(number) de \(total)", "Step \(number) of \(total)") }
+
+    // MARK: - Dates
+
+    func date(_ date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return today }
-        if calendar.isDateInYesterday(date) { return yesterday }
+        if calendar.isDateInToday(date) { return pick("Aujourd’hui", "Today") }
+        if calendar.isDateInYesterday(date) { return pick("Hier", "Yesterday") }
         let formatter = DateFormatter()
-        formatter.dateFormat = "d MMM"
-        formatter.locale = Locale(identifier: lang == .fr ? "fr_CA" : "en_CA")
+        formatter.locale = Locale(identifier: pick("fr_CA", "en_CA"))
+        formatter.setLocalizedDateFormatFromTemplate("dMMM")
         return formatter.string(from: date)
     }
 }
