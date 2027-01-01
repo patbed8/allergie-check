@@ -64,16 +64,13 @@ struct LabelView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.black.ignoresSafeArea())
             .overlay(alignment: .top) {
-                CameraTopBar(profileStore: profileStore, t: t, torchOn: $torchOn) { choosingPeople = true }
+                CameraTopBar(profileStore: profileStore, t: t, torchOn: $torchOn, choosingPeople: $choosingPeople)
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: ScanRoute.self) { _ in
                 ProductView(flow: flow, profileStore: profileStore, t: t,
                             onScan: onScan, onPhotographLabel: { path = [] }, onOpenFamily: onOpenFamily)
             }
-        }
-        .sheet(isPresented: $choosingPeople) {
-            ChoosePeopleSheet(profileStore: profileStore, t: t)
         }
         .onChange(of: isActive) { _, active in
             if !active { torchOn = false }

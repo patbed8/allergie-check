@@ -124,18 +124,29 @@ extension View {
     }
 }
 
+/// The photo of a person, or the first letter of the name.
 struct Avatar: View {
-    let name: String
+    let profile: Profile
     let index: Int
     @ScaledMetric var size: CGFloat = 40
 
     var body: some View {
-        Text(name.prefix(1).uppercased())
-            .font(.system(size: size * 0.45, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: size, height: size)
-            .background(Theme.person(index), in: Circle())
-            .accessibilityHidden(true)
+        Group {
+            if let photo = PhotoStore.shared.photo(of: profile.id) {
+                Image(uiImage: photo)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+            } else {
+                Text(profile.name.prefix(1).uppercased())
+                    .font(.system(size: size * 0.45, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: size, height: size)
+                    .background(Theme.person(index), in: Circle())
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

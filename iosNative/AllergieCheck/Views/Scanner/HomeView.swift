@@ -11,11 +11,11 @@ struct CameraTopBar: View {
     let profileStore: ProfileStore
     let t: Labels
     @Binding var torchOn: Bool
-    let onChoosePeople: () -> Void
+    @Binding var choosingPeople: Bool
 
     var body: some View {
         HStack {
-            ChoosePeopleButton(profileStore: profileStore, t: t, action: onChoosePeople)
+            ChoosePeopleButton(profileStore: profileStore, t: t, isOverCamera: true, isOpen: $choosingPeople)
             Spacer()
             Button { torchOn.toggle() } label: {
                 Image(systemName: torchOn ? "bolt.fill" : "bolt.slash.fill")
@@ -76,9 +76,6 @@ struct HomeView: View {
                 }
             }
         }
-        .sheet(isPresented: $choosingPeople) {
-            ChoosePeopleSheet(profileStore: profileStore, t: t)
-        }
         .onChange(of: isScanning) { _, scanning in
             if scanning { history.removeOldScans() } else { torchOn = false }
         }
@@ -88,7 +85,7 @@ struct HomeView: View {
 
     private var cameraHalf: some View {
         VStack {
-            CameraTopBar(profileStore: profileStore, t: t, torchOn: $torchOn) { choosingPeople = true }
+            CameraTopBar(profileStore: profileStore, t: t, torchOn: $torchOn, choosingPeople: $choosingPeople)
             Spacer()
         }
         .frame(maxWidth: .infinity)

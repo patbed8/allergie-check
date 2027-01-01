@@ -153,4 +153,15 @@ final class ProductResultTests: XCTestCase {
         XCTAssertEqual(body, report.body)
         XCTAssertFalse(url.absoluteString.contains("+"))
     }
+
+    /// Everything is written in the app: the email only has to be sent.
+    func testReportCarriesTheAnswers() {
+        func body(_ food: String, _ comment: String) -> String {
+            ErrorReport(reason: .missedAllergen, product: product(cookies), barcode: "1", isLabel: false, results: [],
+                        verdict: .nothing, missedFood: food, comment: comment, t: fr).body
+        }
+        XCTAssertTrue(body(" sésame ", "Écrit en petit\n").contains("Aliment manqué : sésame\n"))
+        XCTAssertTrue(body("sésame", "Écrit en petit\n").hasSuffix("Écrit en petit"))
+        XCTAssertFalse(body("sésame", "  ").contains(fr.reportComment))
+    }
 }

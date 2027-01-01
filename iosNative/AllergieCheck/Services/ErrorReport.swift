@@ -13,9 +13,9 @@ struct ErrorReport: Identifiable {
     let subject: String
     let body: String
 
-    /// The names of the people are never written in the email.
+    /// The app never adds the names of the people to the email.
     init(reason: Reason, product: OFFProduct, barcode: String, isLabel: Bool,
-         results: [DetectionResult], verdict: Verdict, t: Labels) {
+         results: [DetectionResult], verdict: Verdict, missedFood: String = "", comment: String = "", t: Labels) {
         subject = "Allergie Check : " + t.reportReason(reason).lowercased()
 
         var lines = [t.reportLine(t.reportReasonLabel, t.reportReason(reason)),
@@ -24,14 +24,15 @@ struct ErrorReport: Identifiable {
         lines += ["", t.reportLine(t.reportResult, t.title(verdict))]
 
         if reason == .missedAllergen {
-            lines.append(t.reportLine(t.reportMissed, ""))
+            lines.append(t.reportLine(t.reportMissed, missedFood.trimmingCharacters(in: .whitespacesAndNewlines)))
         }
         let foods = results.flatMap { $0.contained + $0.traces }.removingDuplicates()
         if !foods.isEmpty { lines.append(t.reportLine(t.reportFoods, foods.joined(separator: ", "))) }
 
         let ingredients = product.ingredientsText ?? ""
-        lines += ["", t.reportLine(t.ingredients, ""), ingredients.isEmpty ? t.unavailable : ingredients,
-                  "", t.reportLine(t.reportComment, ""), ""]
+        lines += ["", t.reportLine(t.ingredients, ""), ingredients.isEmpty ? t.unavailable : ingredients]
+        let written = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !written.isEmpty { lines += ["", t.reportLine(t.reportComment, ""), written] }
         body = lines.joined(separator: "\n")
     }
 

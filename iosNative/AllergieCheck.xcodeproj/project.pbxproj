@@ -28,6 +28,7 @@
 		C88FE1672417DE2CDAF78B11 /* AllergenDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A92E0B446DE4AC8B8135A9 /* AllergenDetection.swift */; };
 		CD04674C2FD9FFB5000782A1 /* SynonymService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD04674B2FD9FFB5000782A1 /* SynonymService.swift */; };
 		D0D1ACF9EA5A533ABE446362 /* ScanHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E651B60CA4603CD5C8D037 /* ScanHistoryStore.swift */; };
+		D0D1ACF9EA5A533ABE4463A1 /* PhotoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E651B60CA4603CD5C8D0A2 /* PhotoStore.swift */; };
 		DA7F3483D0E7EEB5A50542B0 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34128F3EF7647E8E68086CBC /* ProfileStore.swift */; };
 		156BB44AEA8825377B99F583 /* ChoosePeople.swift in Sources */ = {isa = PBXBuildFile; fileRef = B18E8D7B0114E7AB5138774A /* ChoosePeople.swift */; };
 		C5E755AE371A00B780336C0D /* LabelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38D9C81FB6F42D5C9134C216 /* LabelView.swift */; };
@@ -60,6 +61,7 @@
 		0A2DEF4A2ED57691A106BD62 /* OpenFoodFactsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenFoodFactsService.swift; sourceTree = "<group>"; };
 		12117380AA596062753FE978 /* FoodNames.json */ = {isa = PBXFileReference; includeInIndex = 1; path = FoodNames.json; sourceTree = "<group>"; };
 		29E651B60CA4603CD5C8D037 /* ScanHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanHistoryStore.swift; sourceTree = "<group>"; };
+		29E651B60CA4603CD5C8D0A2 /* PhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStore.swift; sourceTree = "<group>"; };
 		34128F3EF7647E8E68086CBC /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		37B8BCBE6E20A6AE5588E088 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		4067E209D9CD2C1EA1EE1D2B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -186,6 +188,7 @@
 			children = (
 				34128F3EF7647E8E68086CBC /* ProfileStore.swift */,
 				29E651B60CA4603CD5C8D037 /* ScanHistoryStore.swift */,
+				29E651B60CA4603CD5C8D0A2 /* PhotoStore.swift */,
 			);
 			path = Stores;
 			sourceTree = "<group>";
@@ -336,6 +339,7 @@
 				DA7F3483D0E7EEB5A50542B0 /* ProfileStore.swift in Sources */,
 				AE42D006EC0B2209091759F7 /* FamilyView.swift in Sources */,
 				D0D1ACF9EA5A533ABE446362 /* ScanHistoryStore.swift in Sources */,
+				D0D1ACF9EA5A533ABE4463A1 /* PhotoStore.swift in Sources */,
 				12A7318D2EABDAE65822FFE7 /* ProductView.swift in Sources */,
 				A1E4C0DE084000000000F001 /* HomeView.swift in Sources */,
 				CD04674C2FD9FFB5000782A1 /* SynonymService.swift in Sources */,
@@ -396,7 +400,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -581,7 +585,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.9.1;
+				MARKETING_VERSION = 0.9.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.patbed8.allergiecheck;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

@@ -47,6 +47,7 @@ struct HistoryView: View {
     /// Nil for all the chosen people.
     @State private var personId: String?
     @State private var editMode = EditMode.inactive
+    @State private var choosingPeople = false
     @State private var lastDeleted: ScanResult?
     @State private var verdicts = VerdictCache()
 
@@ -91,6 +92,7 @@ struct HistoryView: View {
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: t.historySearch)
         .navigationTitle(t.history)
         .toolbar {
+            ChoosePeopleItem(profileStore: profileStore, t: t, isOpen: $choosingPeople)
             ToolbarItem(placement: .topBarTrailing) {
                 if !history.scans.isEmpty {
                     Button(editMode.isEditing ? t.done : t.edit) {

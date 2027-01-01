@@ -164,7 +164,20 @@ struct Labels {
     // MARK: - Error report
 
     var report: String { pick("Signaler une erreur", "Report a problem") }
-    var reportText: String { pick("L’app prépare un courriel que vous relisez avant de l’envoyer. L’alerte reste affichée.", "The app prepares an email that you review before sending. The alert stays on screen.") }
+    var reportText: String { pick("L’app n’ajoute jamais le nom des personnes. Le résultat du produit ne change pas.", "The app never adds people’s names. The result for the product does not change.") }
+    var reportQuestion: String { pick("Quel est le problème?", "What is the problem?") }
+    func reportReasonDetail(_ reason: ErrorReport.Reason) -> String {
+        switch reason {
+        case .falseAlert: pick("L’app signale un aliment qui n’est pas dans le produit.", "The app reports a food that is not in the product.")
+        case .missedAllergen: pick("Un aliment surveillé est dans le produit, sans alerte.", "A watched food is in the product, with no alert.")
+        case .wrongProduct: pick("Le nom ou les ingrédients ne sont pas les bons.", "The name or the ingredients are wrong.")
+        }
+    }
+    var reportMissedQuestion: String { pick("Quel aliment a été manqué?", "Which food was missed?") }
+    var reportMissedExample: String { pick("Par exemple : sésame", "For example: sesame") }
+    var reportCommentQuestion: String { pick("Autre chose à préciser? (facultatif)", "Anything to add? (optional)") }
+    var reportPreview: String { pick("Voir ce qui sera envoyé", "See what will be sent") }
+    var reportOpenMail: String { pick("Ouvrir le courriel", "Open the email") }
     func reportReason(_ reason: ErrorReport.Reason) -> String {
         switch reason {
         case .falseAlert: pick("Alerte de trop", "Unneeded alert")
@@ -177,8 +190,8 @@ struct Labels {
     var reportProduct: String { pick("Produit", "Product") }
     var reportResult: String { pick("Résultat affiché", "Result shown") }
     var reportFoods: String { pick("Aliments en cause", "Foods concerned") }
-    var reportMissed: String { pick("Aliment manqué (à préciser)", "Missed food (please specify)") }
-    var reportComment: String { pick("Votre commentaire", "Your comment") }
+    var reportMissed: String { pick("Aliment manqué", "Missed food") }
+    var reportComment: String { pick("Commentaire", "Comment") }
     func reportLine(_ name: String, _ value: String) -> String { pick("\(name) : \(value)", "\(name): \(value)") }
     var noMailTitle: String { pick("Aucune app de courriel", "No email app") }
     var noMailText: String { pick("Écrivez à \(ErrorReport.address) en indiquant le produit et le problème.", "Write to \(ErrorReport.address) with the product and the problem.") }
@@ -194,6 +207,11 @@ struct Labels {
     var addPerson: String { pick("Ajouter une personne", "Add a person") }
     var firstName: String { pick("Prénom", "First name") }
     var rename: String { pick("Modifier le nom", "Edit name") }
+    var addPhoto: String { pick("Ajouter une photo", "Add a photo") }
+    var changePhoto: String { pick("Modifier la photo", "Edit photo") }
+    var choosePhoto: String { pick("Choisir une autre photo", "Choose another photo") }
+    var removePhoto: String { pick("Retirer la photo", "Remove photo") }
+    var photoFailed: String { pick("Cette photo n’a pas pu être ajoutée", "This photo could not be added") }
     var deletePerson: String { pick("Supprimer cette personne", "Delete this person") }
     func deletePersonText(_ name: String) -> String { pick("Les aliments surveillés pour \(name) seront effacés, aussi sur vos autres appareils.", "The foods watched for \(name) will be deleted, on your other devices too.") }
     var allergy: String { pick("Allergie", "Allergy") }

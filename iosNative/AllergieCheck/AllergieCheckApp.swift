@@ -84,6 +84,10 @@ private struct MainTabs: View {
                 .tabItem { Label(t.family, systemImage: "person.2") }
                 .tag(AppTab.family)
         }
+        // Also when the person was deleted on another device
+        .onChange(of: profileStore.profiles.map(\.id)) { old, new in
+            Set(old).subtracting(new).forEach { PhotoStore.shared.remove($0) }
+        }
     }
 
     private func scan() {

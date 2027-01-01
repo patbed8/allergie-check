@@ -1,5 +1,6 @@
 // FamilyView.swift — Third tab: the people, and the foods each of them avoids
 
+import PhotosUI
 import SwiftUI
 
 struct FamilyView: View {
@@ -7,6 +8,7 @@ struct FamilyView: View {
     let t: Labels
     @Binding var path: [String]
 
+    @State private var choosingPeople = false
     @State private var showingSettings = false
     @State private var addingPerson = false
     @State private var newName = ""
@@ -34,6 +36,7 @@ struct FamilyView: View {
             .background(Theme.background)
             .navigationTitle(t.family)
             .toolbar {
+                ChoosePeopleItem(profileStore: profileStore, t: t, isOpen: $choosingPeople)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showingSettings = true } label: {
                         Image(systemName: "slider.horizontal.3")
@@ -64,7 +67,7 @@ private struct PersonCard: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Avatar(name: profile.name, index: index, size: 56)
+            Avatar(profile: profile, index: index, size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 Text(profile.name)
                     .font(.title3.bold())
@@ -102,6 +105,11 @@ struct PersonView: View {
     let profileStore: ProfileStore
     let t: Labels
 
+    @State private var choosingPeople = false
+    @State private var changingPhoto = false
+    @State private var pickingPhoto = false
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var photoFailed = false
     @State private var addingFood = false
     @State private var shownFood: ShownFood?
     @State private var renaming = false
@@ -130,14 +138,21 @@ struct PersonView: View {
         let foods = profile.allergies.map { ShownFood(name: $0, isIntolerance: false) }
             + profile.intolerances.map { ShownFood(name: $0, isIntolerance: true) }
 
+        let hasPhoto = PhotoStore.shared.photo(of: id) != nil
+
         return ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(spacing: 8) {
-                    Avatar(name: profile.name, index: index, size: 84)
+                    Avatar(profile: profile, index: index, size: 84)
                     Text(profile.name)
                         .font(.title.bold())
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
+                    Button(hasPhoto ? t.changePhoto : t.addPhoto) {
+                        if hasPhoto { changingPhoto = true } else { pickingPhoto = true }
+                    }
+                    .fontWeight(.semibold)
+                    .frame(minHeight: 44)
                 }
                 .frame(maxWidth: .infinity)
 
@@ -184,6 +199,7 @@ struct PersonView: View {
         .background(Theme.background)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ChoosePeopleItem(profileStore: profileStore, t: t, isOpen: $choosingPeople)
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     newName = profile.name
@@ -193,6 +209,24 @@ struct PersonView: View {
                 }
                 .accessibilityLabel(t.rename)
             }
+        }
+        .confirmationDialog(t.changePhoto, isPresented: $changingPhoto, titleVisibility: .hidden) {
+            Button(t.choosePhoto) { pickingPhoto = true }
+            Button(t.removePhoto, role: .destructive) { PhotoStore.shared.remove(id) }
+            Button(t.cancel, role: .cancel) {}
+        }
+        // The system shows the pictures: the app only receives the chosen one, without asking for access
+        .photosPicker(isPresented: $pickingPhoto, selection: $pickedPhoto, matching: .images)
+        .onChange(of: pickedPhoto) { _, item in
+            guard let item else { return }
+            pickedPhoto = nil
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                photoFailed = !(data.map { PhotoStore.shared.save($0, for: id) } ?? false)
+            }
+        }
+        .alert(t.photoFailed, isPresented: $photoFailed) {
+            Button(t.close, role: .cancel) {}
         }
         .alert(t.rename, isPresented: $renaming) {
             TextField(t.firstName, text: $newName)

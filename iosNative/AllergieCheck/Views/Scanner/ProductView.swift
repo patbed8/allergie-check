@@ -12,6 +12,7 @@ struct ProductView: View {
 
     @State private var choosingPeople = false
     @State private var photographing = false
+    @State private var choosingOverCamera = false
 
     var body: some View {
         Group {
@@ -32,8 +33,8 @@ struct ProductView: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $choosingPeople) {
-            ChoosePeopleSheet(profileStore: profileStore, t: t)
+        .toolbar {
+            ChoosePeopleItem(profileStore: profileStore, t: t, isOpen: $choosingPeople)
         }
         .fullScreenCover(isPresented: $photographing) {
             labelCover
@@ -81,7 +82,6 @@ struct ProductView: View {
             }
             .padding(16)
         }
-        .navigationTitle(name)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 ReportButton(flow: flow, product: product, results: results, verdict: verdict, t: t)
@@ -102,7 +102,6 @@ struct ProductView: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
-            // The title of the bar is cut when the name is long
             Text(name)
                 .font(.headline)
 
@@ -204,21 +203,24 @@ struct ProductView: View {
     // MARK: - Label of a product without ingredients
 
     private var labelCover: some View {
-        LabelCamera(t: t, isActive: photographing, torchOn: false) { photo in
+        LabelCamera(t: t, isActive: photographing && !choosingOverCamera, torchOn: false) { photo in
             photographing = false
             flow.complete(with: photo)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.black.ignoresSafeArea())
         .overlay(alignment: .topLeading) {
-            Button { photographing = false } label: {
-                Image(systemName: "xmark")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 44, height: 44)
-                    .overCamera()
+            HStack {
+                Button { photographing = false } label: {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .overCamera()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(t.cancel)
+                ChoosePeopleButton(profileStore: profileStore, t: t, isOverCamera: true, isOpen: $choosingOverCamera)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(t.cancel)
             .padding(16)
         }
     }
@@ -362,7 +364,7 @@ private struct PeopleCard: View {
 
     private func row(_ profile: Profile, _ result: DetectionResult) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Avatar(name: profile.name, index: allProfiles.firstIndex { $0.id == profile.id } ?? 0)
+            Avatar(profile: profile, index: allProfiles.firstIndex { $0.id == profile.id } ?? 0)
             VStack(alignment: .leading, spacing: 6) {
                 ViewThatFits(in: .horizontal) {
                     HStack {
